@@ -1,23 +1,10 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.kts.
-
-# Keep Room entities
--keep class com.krata.orbit.data.local.entity.** { *; }
-
-# Keep Kotlinx Serialization
--keepattributes *Annotation*, InnerClasses
--dontnote kotlinx.serialization.AnnotationsKt
--keepclassmembers class kotlinx.serialization.json.** {
-    *** Companion;
-}
--keepclasseswithmembers class kotlinx.serialization.json.** {
-    kotlinx.serialization.KSerializer serializer(...);
-}
--keep,includedescriptorclasses class com.krata.orbit.**$$serializer { *; }
--keepclassmembers class com.krata.orbit.** {
-    *** Companion;
-}
--keepclasseswithmembers class com.krata.orbit.** {
-    kotlinx.serialization.KSerializer serializer(...);
-}
+# R8 / ProGuard rules for Orbit.
+#
+# No custom rules are required:
+#  * Room generates code at compile time and accesses entities directly (no reflection), and the
+#    Room runtime ships its own consumer rules.
+#  * Compose ships its own consumer rules.
+#  * There is no reflection-based serialization, networking or dependency injection in the app.
+#
+# Keep this file so the `proguardFiles` reference in app/build.gradle.kts stays valid. Add rules here
+# only if a future dependency needs them.

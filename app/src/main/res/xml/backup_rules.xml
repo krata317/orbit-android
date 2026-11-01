@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Auto Backup for Android 11 and below. Orbit keeps everything locally, so the Room database,
+  the DataStore preferences (files/datastore) and any shared preferences are all included; without
+  them a restored install would come back empty.
+-->
 <full-backup-content>
-    <include domain="sharedpref" path="." />
     <include domain="database" path="." />
+    <include domain="file" path="datastore" />
+    <include domain="sharedpref" path="." />
 </full-backup-content>

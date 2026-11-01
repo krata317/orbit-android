@@ -8,119 +8,123 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.krata.orbit.R
 
-// ── Custom font families (same fonts as traverse-android-master) ─────────────
-val RingiftFamily = FontFamily(Font(R.font.ringift))
-val JetBrainsMonoFamily = FontFamily(Font(R.font.jetbrains_mono_regular))
-val BelfastGroteskBlackFamily = FontFamily(Font(R.font.belfast_grotesk_black, FontWeight.Black))
-val HarmonyOsSansFamily = FontFamily(
+/**
+ * Display type uses Belfast Grotesk Black for the poster-like headers that give Orbit its character;
+ * everything else uses HarmonyOS Sans for legibility at small sizes.
+ */
+val BelfastFamily = FontFamily(Font(R.font.belfast_grotesk_black, FontWeight.Black))
+val HarmonyFamily = FontFamily(
     Font(R.font.harmonyos_sans_regular, FontWeight.Normal),
     Font(R.font.harmonyos_sans_bold, FontWeight.Bold)
 )
 
-val Typography = Typography(
+val OrbitTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = BelfastGroteskBlackFamily,
+        fontFamily = BelfastFamily,
         fontWeight = FontWeight.Black,
-        fontSize = 72.sp,
-        lineHeight = 80.sp,
-        letterSpacing = 2.sp
+        fontSize = 56.sp,
+        lineHeight = 60.sp,
+        letterSpacing = 0.sp
     ),
     displayMedium = TextStyle(
-        fontFamily = BelfastGroteskBlackFamily,
+        fontFamily = BelfastFamily,
         fontWeight = FontWeight.Black,
-        fontSize = 57.sp,
-        lineHeight = 64.sp,
-        letterSpacing = 1.5.sp
+        fontSize = 44.sp,
+        lineHeight = 48.sp,
+        letterSpacing = 0.sp
     ),
     displaySmall = TextStyle(
-        fontFamily = BelfastGroteskBlackFamily,
+        fontFamily = BelfastFamily,
         fontWeight = FontWeight.Black,
-        fontSize = 45.sp,
-        lineHeight = 52.sp,
-        letterSpacing = 1.sp
+        fontSize = 34.sp,
+        lineHeight = 38.sp,
+        letterSpacing = 0.sp
     ),
     headlineLarge = TextStyle(
-        fontFamily = BelfastGroteskBlackFamily,
+        fontFamily = BelfastFamily,
         fontWeight = FontWeight.Black,
-        fontSize = 36.sp,
-        lineHeight = 44.sp,
-        letterSpacing = 0.5.sp
+        fontSize = 30.sp,
+        lineHeight = 34.sp,
+        letterSpacing = 0.sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = BelfastGroteskBlackFamily,
-        fontWeight = FontWeight.Black,
-        fontSize = 28.sp,
-        lineHeight = 36.sp,
-        letterSpacing = 0.25.sp
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = BelfastGroteskBlackFamily,
+        fontFamily = BelfastFamily,
         fontWeight = FontWeight.Black,
         fontSize = 24.sp,
-        lineHeight = 32.sp,
-        letterSpacing = 0.25.sp
-    ),
-    titleLarge = TextStyle(
-        fontFamily = HarmonyOsSansFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
         lineHeight = 28.sp,
         letterSpacing = 0.sp
     ),
-    titleMedium = TextStyle(
-        fontFamily = HarmonyOsSansFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 18.sp,
+    headlineSmall = TextStyle(
+        fontFamily = BelfastFamily,
+        fontWeight = FontWeight.Black,
+        fontSize = 20.sp,
         lineHeight = 24.sp,
-        letterSpacing = 0.15.sp
+        letterSpacing = 0.sp
+    ),
+    titleLarge = TextStyle(
+        fontFamily = HarmonyFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 20.sp,
+        lineHeight = 26.sp
+    ),
+    titleMedium = TextStyle(
+        fontFamily = HarmonyFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 16.sp,
+        lineHeight = 22.sp
     ),
     titleSmall = TextStyle(
-        fontFamily = HarmonyOsSansFamily,
-        fontWeight = FontWeight.Normal,
+        fontFamily = HarmonyFamily,
+        fontWeight = FontWeight.Bold,
         fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.1.sp
+        lineHeight = 20.sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = HarmonyOsSansFamily,
+        fontFamily = HarmonyFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.25.sp
+        fontSize = 15.sp,
+        lineHeight = 21.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = HarmonyOsSansFamily,
+        fontFamily = HarmonyFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.25.sp
+        fontSize = 13.sp,
+        lineHeight = 19.sp
     ),
     bodySmall = TextStyle(
-        fontFamily = HarmonyOsSansFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.4.sp
-    ),
-    labelLarge = TextStyle(
-        fontFamily = HarmonyOsSansFamily,
+        fontFamily = HarmonyFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
-        lineHeight = 16.sp,
+        lineHeight = 17.sp
+    ),
+    labelLarge = TextStyle(
+        fontFamily = HarmonyFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 14.sp,
+        lineHeight = 18.sp,
         letterSpacing = 0.1.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = HarmonyOsSansFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 11.sp,
+        fontFamily = HarmonyFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 12.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
+        letterSpacing = 0.4.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = HarmonyOsSansFamily,
+        fontFamily = HarmonyFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 10.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.5.sp
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
+        letterSpacing = 0.4.sp
     )
+)
+
+/** Wide-tracked all-caps label used for section headers. */
+val SectionLabelStyle = TextStyle(
+    fontFamily = HarmonyFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 11.sp,
+    lineHeight = 14.sp,
+    letterSpacing = 1.6.sp
 )

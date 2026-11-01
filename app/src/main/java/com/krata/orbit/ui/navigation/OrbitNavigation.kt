@@ -1,0 +1,210 @@
+package com.krata.orbit.ui.navigation
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.krata.orbit.AppContainer
+import com.krata.orbit.ui.budget.BudgetScreen
+import com.krata.orbit.ui.events.EventsScreen
+import com.krata.orbit.ui.habits.HabitsScreen
+import com.krata.orbit.ui.home.HomeScreen
+import com.krata.orbit.ui.profile.ProfileScreen
+import com.krata.orbit.data.model.AppTheme
+
+/** Bottom padding every scrolling tab must reserve so content clears the floating navigation bar. */
+val NavigationBarContentPadding = 108.dp
+
+enum class OrbitTab(
+    val route: String,
+    val label: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+) {
+    Home("home", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
+    Events("events", "Events", Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
+    Habits("habits", "Habits", Icons.Rounded.LocalFireDepartment, Icons.Outlined.LocalFireDepartment),
+    Budget("budget", "Budget", Icons.Rounded.AccountBalanceWallet, Icons.Outlined.AccountBalanceWallet),
+    Profile("profile", "Profile", Icons.Rounded.Person, Icons.Outlined.Person);
+
+    companion object {
+        fun fromRoute(route: String?): OrbitTab =
+            entries.firstOrNull { it.route == route } ?: Home
+    }
+}
+
+@Composable
+fun OrbitAppNavigation(
+    container: AppContainer,
+    username: String,
+    startTab: String
+) {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        NavHost(
+            navController = navController,
+            startDestination = startTab,
+            modifier = Modifier.fillMaxSize(),
+            enterTransition = { fadeIn(tween(180)) },
+            exitTransition = { fadeOut(tween(140)) },
+            popEnterTransition = { fadeIn(tween(180)) },
+            popExitTransition = { fadeOut(tween(140)) }
+        ) {
+            composable(OrbitTab.Home.route) {
+                HomeScreen(
+                    container = container,
+                    username = username,
+                    onOpenTab = { navController.navigateToTab(it) }
+                )
+            }
+            composable(OrbitTab.Events.route) {
+                EventsScreen(container = container)
+            }
+            composable(OrbitTab.Habits.route) {
+                HabitsScreen(container = container)
+            }
+            composable(OrbitTab.Budget.route) {
+                BudgetScreen(container = container)
+            }
+            composable(OrbitTab.Profile.route) {
+                ProfileScreen(container = container)
+            }
+        }
+
+        OrbitNavigationBar(
+            currentRoute = currentRoute,
+            onSelect = { tab -> navController.navigateToTab(tab) },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        )
+    }
+}
+
+private fun NavHostController.navigateToTab(tab: OrbitTab) {
+    navigate(tab.route) {
+        popUpTo(graph.startDestinationId) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+/**
+ * Floating pill navigation. The selected destination expands to show its label, which keeps five
+ * destinations readable on narrow screens without resorting to icon-only affordances.
+ */
+@Composable
+fun OrbitNavigationBar(
+    currentRoute: String?,
+    onSelect: (OrbitTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .shadow(elevation = 18.dp, shape = RoundedCornerShape(26.dp), clip = false)
+            .clip(RoundedCornerShape(26.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OrbitTab.entries.forEach { tab ->
+            val selected = currentRoute == tab.route
+            val background by animateColorAsState(
+                targetValue = if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
+                animationSpec = tween(220),
+                label = "nav_item_bg"
+            )
+            val contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSurfaceVariant
+
+            Row(
+                modifier = Modifier
+                    .animateContentSize(animationSpec = tween(220))
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(background)
+                    .clickable(role = Role.Tab) { onSelect(tab) }
+                    .semantics {
+                        this.selected = selected
+                    }
+                    .padding(
+                        horizontal = if (selected) 16.dp else 12.dp,
+                        vertical = 12.dp
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                    contentDescription = tab.label,
+                    tint = contentColor,
+                    modifier = Modifier.size(22.dp)
+                )
+                AnimatedVisibility(
+                    visible = selected,
+                    enter = fadeIn(tween(180)),
+                    exit = fadeOut(tween(80))
+                ) {
+                    Row {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = tab.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = contentColor
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,89 +1,112 @@
 package com.krata.orbit.data.local.entity
 
 import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 // ── Tasks ─────────────────────────────────────────────────────────────────────
-@Entity(tableName = "tasks")
+
+@Entity(
+    tableName = "tasks",
+    indices = [Index("isCompleted"), Index("dueDateEpochDay")]
+)
 data class TaskEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val name: String,
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val title: String,
+    val notes: String = "",
     val isCompleted: Boolean = false,
     val isUrgent: Boolean = false,
-    val isRollover: Boolean = false,
+    /** `LocalDate.toEpochDay()`; `null` means "no date — show in today's list". */
+    val dueDateEpochDay: Long? = null,
+    val completedAt: Long? = null,
     val createdAt: Long = System.currentTimeMillis(),
-    val position: Int = 0
+    val sortOrder: Int = 0
 )
 
 // ── Events ────────────────────────────────────────────────────────────────────
-@Entity(tableName = "events")
+
+@Entity(
+    tableName = "events",
+    indices = [Index("occurrenceMillis")]
+)
 data class EventEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val name: String,
-    val description: String = "",
-    val dateTimeMillis: Long,           // epoch ms of the next occurrence
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val title: String,
+    val notes: String = "",
+    /** Next pending occurrence, epoch millis in the device time zone. */
+    val occurrenceMillis: Long,
+    val durationMinutes: Int = 60,
+    /** [com.krata.orbit.data.model.Recurrence] name. */
+    val recurrence: String = "NONE",
+    /** ISO weekday 1..7 for WEEKLY rules, -1 otherwise. */
+    val weekday: Int = -1,
+    /** Comma separated days of month for MONTHLY rules. */
+    val monthDays: String = "",
     val isCompleted: Boolean = false,
-    val isRecurring: Boolean = false,
-    val frequency: String = "none",     // none / daily / weekly / monthly
-    val weekday: Int = -1,              // 1=Mon..7=Sun, -1 = not set
-    val monthDays: String = "",         // comma-separated day-of-month numbers
+    val seriesStartMillis: Long = occurrenceMillis,
     val createdAt: Long = System.currentTimeMillis()
 )
 
 // ── Habits ────────────────────────────────────────────────────────────────────
+
 @Entity(tableName = "habits")
 data class HabitEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     val name: String,
-    val frequency: String = "daily",    // daily / weekly / monthly
+    /** [com.krata.orbit.data.model.HabitFrequency] name. */
+    val frequency: String = "DAILY",
     val weekday: Int = -1,
     val monthDays: String = "",
-    val currentStreak: Int = 0,
-    val maxStreak: Int = 0,
-    val isCompletedToday: Boolean = false,
-    val lastCompletedDate: String = "", // yyyy-MM-dd
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAtEpochDay: Long,
+    /** All-time best streak, kept denormalised so history can be trimmed. */
+    val bestStreak: Int = 0
 )
 
-// ── Budget: Monthly Snapshot ──────────────────────────────────────────────────
-@Entity(tableName = "budget_month")
+@Entity(
+    tableName = "habit_completions",
+    primaryKeys = ["habitId", "dateEpochDay"],
+    indices = [Index("dateEpochDay")],
+    foreignKeys = [
+        ForeignKey(
+            entity = HabitEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["habitId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ]
+)
+data class HabitCompletionEntity(
+    val habitId: Long,
+    val dateEpochDay: Long
+)
+
+// ── Budget ────────────────────────────────────────────────────────────────────
+
+@Entity(tableName = "budget_months")
 data class BudgetMonthEntity(
-    @PrimaryKey val monthKey: String,   // "YYYY-MM"
-    val budgetAmount: Double = 5000.0,
-    val categories: String = ""         // JSON array of category objects
+    /** `YYYY-MM` */
+    @PrimaryKey val monthKey: String,
+    val amountMinor: Long
 )
 
-// ── Budget: Expense ───────────────────────────────────────────────────────────
-@Entity(tableName = "expenses")
+@Entity(tableName = "budget_categories")
+data class BudgetCategoryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val name: String,
+    val icon: String = "OTHER",
+    val sortOrder: Int = 0
+)
+
+@Entity(
+    tableName = "expenses",
+    indices = [Index("dateEpochDay"), Index("categoryId")]
+)
 data class ExpenseEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val monthKey: String,               // "YYYY-MM"
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     val description: String,
-    val amount: Double,
-    val dayOfMonth: Int,
-    val category: String,
+    val amountMinor: Long,
+    val categoryId: Long?,
+    val dateEpochDay: Long,
     val createdAt: Long = System.currentTimeMillis()
-)
-
-// ── Coding: cached POTD ───────────────────────────────────────────────────────
-@Entity(tableName = "potd_cache")
-data class PotdCacheEntity(
-    @PrimaryKey val site: String,       // "leetcode" | "gfg"
-    val problemName: String,
-    val difficulty: String,
-    val url: String,
-    val fetchedAt: Long = System.currentTimeMillis()
-)
-
-// ── Coding: cached Contests ───────────────────────────────────────────────────
-@Entity(tableName = "contest_cache")
-data class ContestCacheEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val site: String,                   // "leetcode" | "codechef" | "codeforces"
-    val title: String,
-    val url: String,
-    val startTimeMillis: Long,
-    val endTimeMillis: Long,
-    val coverImage: String = "",
-    val fetchedAt: Long = System.currentTimeMillis()
 )

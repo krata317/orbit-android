@@ -1,523 +1,580 @@
 package com.krata.orbit.ui.home
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.krata.orbit.AppContainer
+import com.krata.orbit.data.model.Event
+import com.krata.orbit.data.model.MoneyFormat
 import com.krata.orbit.data.model.Task
-import com.krata.orbit.ui.components.*
-import com.krata.orbit.ui.theme.*
-import com.krata.orbit.viewmodel.HomeViewModel
+import com.krata.orbit.integrations.CalendarIntegration
+import com.krata.orbit.ui.components.CircularCheck
+import com.krata.orbit.ui.components.EmptyState
+import com.krata.orbit.ui.components.OrbitCard
+import com.krata.orbit.ui.components.OrbitIconButton
+import com.krata.orbit.ui.components.OrbitScaffold
+import com.krata.orbit.ui.components.ProgressBar
+import com.krata.orbit.ui.components.ProgressRing
+import com.krata.orbit.ui.components.ScreenHeader
+import com.krata.orbit.ui.components.SectionLabel
+import com.krata.orbit.ui.components.Tag
+import com.krata.orbit.ui.components.asPercentLabel
+import com.krata.orbit.ui.navigation.NavigationBarContentPadding
+import com.krata.orbit.ui.navigation.OrbitTab
+import com.krata.orbit.ui.sheets.EventSheet
+import com.krata.orbit.ui.sheets.ExpenseSheet
+import com.krata.orbit.ui.sheets.HabitSheet
+import com.krata.orbit.ui.sheets.TaskSheet
+import com.krata.orbit.ui.theme.orbitPalette
+import com.krata.orbit.util.formatDayMonth
+import com.krata.orbit.util.formatRelative
+import com.krata.orbit.util.formatTime
+import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-import kotlin.math.roundToInt
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
+import java.time.LocalTime
 
-@Composable
-fun HomeScreen(viewModel: HomeViewModel) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var showAddDialog    by remember { mutableStateOf(false) }
-    var editingTask      by remember { mutableStateOf<Task?>(null) }
-
-    val today      = remember { LocalDate.now() }
-    val weekday    = today.format(DateTimeFormatter.ofPattern("EEEE", Locale.ENGLISH))
-    val dateStr    = today.format(DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH))
-
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 120.dp)
-        ) {
-            // ── Banner ─────────────────────────────────────────────────────────
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.background)
-                        .padding(start = 20.dp, end = 20.dp, top = 56.dp, bottom = 4.dp)
-                ) {
-                    Text(
-                        text  = "Welcome, ${uiState.tasks.let { _ -> "" }.let { "" }}",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = BelfastGroteskBlackFamily,
-                            color      = MaterialTheme.colorScheme.onBackground
-                        )
-                    )
-                    // We'll get username from AppViewModel; for now the banner text is assembled in MainActivity
-                    Text(
-                        text  = "$weekday, $dateStr",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
-                }
-            }
-
-            // ── Progress card ──────────────────────────────────────────────────
-            item {
-                Spacer(Modifier.height(12.dp))
-                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    ProgressCard(
-                        total     = uiState.totalTasks,
-                        completed = uiState.completedTasks
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-            }
-
-            // ── Action buttons ────────────────────────────────────────────────
-            item {
-                Row(
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp)
-                        .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    OrbitButton(
-                        text     = if (uiState.isSelectionMode) "Cancel" else "Add Task",
-                        onClick  = {
-                            if (uiState.isSelectionMode) viewModel.exitSelectionMode()
-                            else showAddDialog = true
-                        },
-                        modifier = Modifier.weight(1f),
-                        icon     = if (!uiState.isSelectionMode) ({
-                            Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
-                        }) else null
-                    )
-                    if (uiState.isSelectionMode) {
-                        OrbitButton(
-                            text          = "Delete (${uiState.selectedIds.size})",
-                            onClick       = { viewModel.deleteSelected() },
-                            modifier      = Modifier.weight(1f),
-                            isDestructive = true,
-                            icon          = { Icon(Icons.Default.Delete, null, modifier = Modifier.size(18.dp)) }
-                        )
-                    } else {
-                        OrbitOutlinedButton(
-                            text    = "Delete Tasks",
-                            onClick = { viewModel.enterSelectionMode() },
-                            modifier = Modifier.weight(1f),
-                            icon    = { Icon(Icons.Default.DeleteOutline, null, modifier = Modifier.size(18.dp)) }
-                        )
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-            }
-
-            // ── Task list ──────────────────────────────────────────────────────
-            if (uiState.tasks.isEmpty()) {
-                item { EmptyState("No tasks yet. Tap 'Add Task' to begin.", modifier = Modifier.padding(16.dp)) }
-            } else {
-                items(uiState.tasks, key = { it.id }) { task ->
-                    TaskCard(
-                        task            = task,
-                        isSelectionMode = uiState.isSelectionMode,
-                        isSelected      = task.id in uiState.selectedIds,
-                        onToggle        = { viewModel.toggleTask(task) },
-                        onSelect        = { viewModel.toggleSelection(task.id) },
-                        onEdit          = { editingTask = task },
-                        modifier        = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                    )
-                }
-            }
-        }
-
-        // Add / Edit dialog
-        if (showAddDialog || editingTask != null) {
-            TaskDialog(
-                existing  = editingTask,
-                onConfirm = { name, isUrgent, isRollover ->
-                    if (editingTask != null) {
-                        viewModel.updateTask(editingTask!!.copy(name = name, isUrgent = isUrgent, isRollover = isRollover))
-                    } else {
-                        viewModel.addTask(name, isUrgent, isRollover)
-                    }
-                    showAddDialog = false
-                    editingTask   = null
-                },
-                onDismiss = { showAddDialog = false; editingTask = null }
-            )
-        }
-    }
+private sealed interface HomeSheet {
+    data object NewTask : HomeSheet
+    data object NewHabit : HomeSheet
+    data object NewEvent : HomeSheet
+    data object NewExpense : HomeSheet
+    data class EditTask(val task: Task) : HomeSheet
 }
 
-// ── HomeScreen needs username — it is passed down from MainActivity as a side-channel.
-// We expose a version that accepts it directly:
 @Composable
-fun HomeScreen(viewModel: HomeViewModel, username: String) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var showAddDialog by remember { mutableStateOf(false) }
-    var editingTask   by remember { mutableStateOf<Task?>(null) }
+fun HomeScreen(
+    container: AppContainer,
+    username: String,
+    onOpenTab: (OrbitTab) -> Unit
+) {
+    val viewModel: HomeViewModel = viewModel { HomeViewModel(container) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val palette = MaterialTheme.orbitPalette
+    val context = LocalContext.current
 
-    val today   = remember { LocalDate.now() }
-    val weekday = today.format(DateTimeFormatter.ofPattern("EEEE", Locale.ENGLISH))
-    val dateStr = today.format(DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH))
+    var sheet by remember { mutableStateOf<HomeSheet?>(null) }
+    var showCompleted by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    OrbitScaffold(snackbarHostState = snackbarHostState) { _ ->
         LazyColumn(
-            modifier       = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 120.dp)
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = NavigationBarContentPadding)
         ) {
             item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.background)
-                        .padding(start = 20.dp, end = 20.dp, top = 56.dp, bottom = 4.dp)
-                ) {
-                    Text(
-                        text  = "Welcome, $username",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = BelfastGroteskBlackFamily,
-                            fontWeight = FontWeight.Black,
-                            color      = MaterialTheme.colorScheme.onBackground,
-                            fontSize   = 28.sp
-                        )
-                    )
-                    Text(
-                        text  = "$weekday, $dateStr",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
-                }
+                ScreenHeader(
+                    title = greeting(username),
+                    subtitle = "${state.today.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }}, " +
+                        state.today.formatDayMonth()
+                )
             }
 
             item {
-                Spacer(Modifier.height(12.dp))
-                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    ProgressCard(total = uiState.totalTasks, completed = uiState.completedTasks)
+                Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                    TodayCard(state = state)
                 }
-                Spacer(Modifier.height(12.dp))
             }
 
             item {
                 Row(
-                    modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OrbitButton(
-                        text    = if (uiState.isSelectionMode) "Cancel" else "Add Task",
-                        onClick = { if (uiState.isSelectionMode) viewModel.exitSelectionMode() else showAddDialog = true },
-                        modifier = Modifier.weight(1f),
-                        icon     = if (!uiState.isSelectionMode) ({ Icon(Icons.Default.Add, null, Modifier.size(18.dp)) }) else null
+                    QuickAction(Icons.Outlined.TaskAlt, "Task", { sheet = HomeSheet.NewTask }, Modifier.weight(1f))
+                    QuickAction(Icons.Outlined.LocalFireDepartment, "Habit", { sheet = HomeSheet.NewHabit }, Modifier.weight(1f))
+                    QuickAction(Icons.Outlined.Event, "Event", { sheet = HomeSheet.NewEvent }, Modifier.weight(1f))
+                    QuickAction(Icons.Outlined.Payments, "Expense", { sheet = HomeSheet.NewExpense }, Modifier.weight(1f))
+                }
+            }
+
+            // ── Tasks ─────────────────────────────────────────────────────────
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 12.dp, top = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "TASKS",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
                     )
-                    if (uiState.isSelectionMode) {
-                        OrbitButton(
-                            text          = "Delete (${uiState.selectedIds.size})",
-                            onClick       = { viewModel.deleteSelected() },
-                            modifier      = Modifier.weight(1f),
-                            isDestructive = true,
-                            icon          = { Icon(Icons.Default.Delete, null, Modifier.size(18.dp)) }
-                        )
-                    } else {
-                        OrbitOutlinedButton(
-                            text     = "Delete Tasks",
-                            onClick  = { viewModel.enterSelectionMode() },
-                            modifier = Modifier.weight(1f),
-                            icon     = { Icon(Icons.Default.DeleteOutline, null, Modifier.size(18.dp)) }
+                    OrbitIconButton(
+                        icon = Icons.Outlined.Add,
+                        contentDescription = "Add task",
+                        onClick = { sheet = HomeSheet.NewTask }
+                    )
+                }
+            }
+
+            if (state.totalTasks == 0) {
+                item {
+                    EmptyState(
+                        icon = Icons.Outlined.TaskAlt,
+                        title = "A clean slate",
+                        message = "Add a task for today and it will appear right here.",
+                        actionLabel = "Add task",
+                        onAction = { sheet = HomeSheet.NewTask }
+                    )
+                }
+            } else {
+                items(state.openTasks, key = { "open-${it.id}" }) { task ->
+                    Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                        TaskRow(
+                            task = task,
+                            today = state.today,
+                            onToggle = { viewModel.toggleTask(task) },
+                            onClick = { sheet = HomeSheet.EditTask(task) }
                         )
                     }
                 }
-                Spacer(Modifier.height(12.dp))
-            }
 
-            if (uiState.tasks.isEmpty()) {
-                item { EmptyState("No tasks yet. Tap 'Add Task' to begin.", modifier = Modifier.padding(16.dp)) }
-            } else {
-                items(uiState.tasks, key = { it.id }) { task ->
-                    TaskCard(
-                        task            = task,
-                        isSelectionMode = uiState.isSelectionMode,
-                        isSelected      = task.id in uiState.selectedIds,
-                        onToggle        = { viewModel.toggleTask(task) },
-                        onSelect        = { viewModel.toggleSelection(task.id) },
-                        onEdit          = { editingTask = task },
-                        modifier        = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                    )
+                if (state.completedToday.isNotEmpty()) {
+                    item {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 6.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { showCompleted = !showCompleted }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Completed today (${state.completedToday.size})",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                imageVector = if (showCompleted) Icons.Outlined.ExpandLess
+                                else Icons.Outlined.ExpandMore,
+                                contentDescription = if (showCompleted) "Hide completed" else "Show completed",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                    if (showCompleted) {
+                        items(state.completedToday, key = { "done-${it.id}" }) { task ->
+                            Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                                TaskRow(
+                                    task = task,
+                                    today = state.today,
+                                    onToggle = { viewModel.toggleTask(task) },
+                                    onClick = { sheet = HomeSheet.EditTask(task) }
+                                )
+                            }
+                        }
+                    }
                 }
             }
-        }
 
-        if (showAddDialog || editingTask != null) {
-            TaskDialog(
-                existing  = editingTask,
-                onConfirm = { name, isUrgent, isRollover ->
-                    if (editingTask != null) viewModel.updateTask(editingTask!!.copy(name = name, isUrgent = isUrgent, isRollover = isRollover))
-                    else viewModel.addTask(name, isUrgent, isRollover)
-                    showAddDialog = false; editingTask = null
-                },
-                onDismiss = { showAddDialog = false; editingTask = null }
-            )
+            // ── Habits ────────────────────────────────────────────────────────
+            if (state.habitsToday.isNotEmpty()) {
+                item { SectionLabel("Habits today") }
+                item {
+                    OrbitCard(modifier = Modifier.padding(horizontal = 20.dp)) {
+                        Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                            state.habitsToday.take(4).forEach { habitState ->
+                                HabitRow(
+                                    state = habitState,
+                                    onToggle = { viewModel.toggleHabit(habitState.habit, state.today) }
+                                )
+                            }
+                            if (state.habitsToday.size > 4) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onOpenTab(OrbitTab.Habits) }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "See all ${state.habitsToday.size} habits",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Icon(
+                                        Icons.Outlined.ExpandMore,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Events ────────────────────────────────────────────────────────
+            if (state.upcomingEvents.isNotEmpty()) {
+                item { SectionLabel("Coming up") }
+                items(state.upcomingEvents, key = { "event-${it.id}" }) { event ->
+                    Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                        UpcomingEventRow(
+                            event = event,
+                            today = state.today,
+                            onAddToCalendar = {
+                                when (CalendarIntegration.addToCalendar(context, event)) {
+                                    CalendarIntegration.Result.Opened -> Unit
+                                    CalendarIntegration.Result.NoCalendarApp -> scope.launch {
+                                        snackbarHostState.showSnackbar("No calendar app found on this device")
+                                    }
+                                    is CalendarIntegration.Result.Failed -> scope.launch {
+                                        snackbarHostState.showSnackbar("Could not open the calendar app")
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+
+            // ── Budget ────────────────────────────────────────────────────────
+            item { SectionLabel("This month") }
+            item {
+                OrbitCard(
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                    onClick = { onOpenTab(OrbitTab.Budget) }
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Spent",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "${MoneyFormat.format(state.monthSpent)} of ${MoneyFormat.format(state.monthBudget)}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        val progress = if (state.monthBudget.minor <= 0) 0f
+                        else (state.monthSpent.major / state.monthBudget.major).toFloat().coerceIn(0f, 1f)
+                        ProgressBar(
+                            progress = progress,
+                            color = if (state.monthSpent > state.monthBudget) palette.danger
+                            else MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+
+            item { Spacer(Modifier.height(24.dp)) }
         }
+    }
+
+    when (val current = sheet) {
+        HomeSheet.NewTask -> TaskSheet(
+            existing = null,
+            onDismiss = { sheet = null },
+            onSubmit = { task ->
+                viewModel.addTask(task)
+                sheet = null
+                scope.launch { snackbarHostState.showSnackbar("Task added") }
+            }
+        )
+        is HomeSheet.EditTask -> TaskSheet(
+            existing = current.task,
+            onDismiss = { sheet = null },
+            onSubmit = { task ->
+                viewModel.updateTask(task)
+                sheet = null
+                scope.launch { snackbarHostState.showSnackbar("Task updated") }
+            }
+        )
+        HomeSheet.NewHabit -> HabitSheet(
+            existing = null,
+            onDismiss = { sheet = null },
+            onSubmit = { habit ->
+                viewModel.addHabit(habit)
+                sheet = null
+                scope.launch { snackbarHostState.showSnackbar("Habit added") }
+            }
+        )
+        HomeSheet.NewEvent -> EventSheet(
+            existing = null,
+            onDismiss = { sheet = null },
+            onSubmit = { event ->
+                viewModel.addEvent(event)
+                sheet = null
+                scope.launch { snackbarHostState.showSnackbar("Event added") }
+            }
+        )
+        HomeSheet.NewExpense -> ExpenseSheet(
+            existing = null,
+            categories = state.categories,
+            onDismiss = { sheet = null },
+            onSubmit = { expense ->
+                viewModel.addExpense(expense)
+                sheet = null
+                scope.launch { snackbarHostState.showSnackbar("Expense added") }
+            }
+        )
+        null -> Unit
     }
 }
 
-// ── Progress card ─────────────────────────────────────────────────────────────
-@Composable
-private fun ProgressCard(total: Int, completed: Int) {
-    val percent = if (total == 0) -1f else completed.toFloat() / total.toFloat()
+// ── Building blocks ───────────────────────────────────────────────────────────
 
+@Composable
+private fun TodayCard(state: HomeUiState) {
+    val palette = MaterialTheme.orbitPalette
     OrbitCard {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Circle chart
-            Box(
-                modifier         = Modifier.size(72.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                if (total == 0) {
-                    Canvas(modifier = Modifier.size(72.dp)) {
-                        drawArc(
-                            color      = Color.White.copy(alpha = 0.1f),
-                            startAngle = -90f,
-                            sweepAngle = 360f,
-                            useCenter  = false,
-                            topLeft    = Offset(12f, 12f),
-                            size       = Size(size.width - 24f, size.height - 24f),
-                            style      = Stroke(width = 10f, cap = StrokeCap.Round)
-                        )
-                    }
-                    Text("N/A", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                } else {
-                    Canvas(modifier = Modifier.size(72.dp)) {
-                        val stroke  = 10f
-                        val inset   = Offset(12f, 12f)
-                        val arcSize = Size(size.width - 24f, size.height - 24f)
-                        drawArc(
-                            color      = Color.White.copy(alpha = 0.1f),
-                            startAngle = -90f, sweepAngle = 360f,
-                            useCenter  = false, topLeft = inset, size = arcSize,
-                            style      = Stroke(width = stroke, cap = StrokeCap.Round)
-                        )
-                        drawArc(
-                            color      = SuccessColor,
-                            startAngle = -90f,
-                            sweepAngle = 360f * percent,
-                            useCenter  = false, topLeft = inset, size = arcSize,
-                            style      = Stroke(width = stroke, cap = StrokeCap.Round)
-                        )
-                    }
-                    Text(
-                        text  = "${(percent * 100).roundToInt()}%",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            color      = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold
-                        )
-                    )
-                }
-            }
-
-            Spacer(Modifier.width(16.dp))
-
-            Column {
-                Text(
-                    text  = "Today's Progress",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = HarmonyOsSansFamily,
-                        fontWeight = FontWeight.Bold,
-                        color      = MaterialTheme.colorScheme.onSurface
-                    )
-                )
-                Spacer(Modifier.height(4.dp))
-                if (total == 0) {
-                    Text("No tasks added yet", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                } else {
-                    Text(
-                        text  = "${(percent * 100).roundToInt()}% tasks complete today",
-                        style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    )
-                    Text(
-                        text  = "$completed / $total done",
-                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    )
-                }
-            }
-        }
-    }
-}
-
-// ── Task card with swipe gestures ─────────────────────────────────────────────
-@Composable
-fun TaskCard(
-    task: Task,
-    isSelectionMode: Boolean,
-    isSelected: Boolean,
-    onToggle: () -> Unit,
-    onSelect: () -> Unit,
-    onEdit: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var offsetX    by remember { mutableFloatStateOf(0f) }
-    val swipeThreshold = 120f
-
-    val bgColor by animateColorAsState(
-        if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-        else MaterialTheme.colorScheme.surfaceContainer,
-        tween(200), label = "taskbg"
-    )
-
-    Box(modifier = modifier
-        .fillMaxWidth()
-        .clip(RoundedCornerShape(14.dp))
-        .background(bgColor)
-        .pointerInput(Unit) {
-            detectHorizontalDragGestures(
-                onDragEnd = {
-                    when {
-                        offsetX > swipeThreshold  -> { onToggle(); offsetX = 0f }
-                        offsetX < -swipeThreshold -> { onEdit();   offsetX = 0f }
-                        else                      -> { offsetX = 0f }
-                    }
-                },
-                onHorizontalDrag = { _, delta ->
-                    offsetX = (offsetX + delta).coerceIn(-200f, 200f)
-                }
+            ProgressRing(
+                progress = state.progress,
+                modifier = Modifier.size(76.dp),
+                strokeWidth = 7f,
+                color = if (state.isAllClear) palette.success else MaterialTheme.colorScheme.primary,
+                label = state.progress.asPercentLabel()
             )
-        }
-        .clickable { if (isSelectionMode) onSelect() }
-    ) {
-        Row(
-            modifier          = Modifier
-                .offset { IntOffset(offsetX.roundToInt(), 0) }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Task icon
-            Icon(
-                imageVector        = Icons.Default.CheckBoxOutlineBlank,
-                contentDescription = null,
-                tint               = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier           = Modifier.size(22.dp)
-            )
-
-            // Name
+            Spacer(Modifier.width(18.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text            = task.name,
-                    style           = MaterialTheme.typography.bodyLarge.copy(
-                        color          = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant
-                                         else MaterialTheme.colorScheme.onSurface,
-                        textDecoration = if (task.isCompleted) TextDecoration.LineThrough else null
-                    ),
-                    maxLines        = 2,
-                    overflow        = TextOverflow.Ellipsis
+                    text = when {
+                        state.totalTasks == 0 -> "Nothing planned yet"
+                        state.isAllClear -> "Everything done"
+                        else -> "${state.doneTasks} of ${state.totalTasks} tasks done"
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-            }
-
-            // Urgent badge
-            if (task.isUrgent) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(UrgentColor.copy(alpha = 0.2f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text("URGENT", style = MaterialTheme.typography.labelSmall.copy(color = UrgentColor, fontWeight = FontWeight.Bold))
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = when {
+                        state.overdueTasks > 0 -> "${state.overdueTasks} overdue"
+                        state.habitsTotal > 0 -> "${state.habitsDone}/${state.habitsTotal} habits checked in"
+                        state.totalTasks == 0 -> "Add a task to start your day"
+                        else -> "Keep going, you are close"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (state.overdueTasks > 0) {
+                    Spacer(Modifier.height(8.dp))
+                    Tag(
+                        text = "Needs attention",
+                        container = palette.urgentSurface,
+                        content = palette.danger
+                    )
                 }
             }
+        }
+    }
+}
 
-            // Checkbox
-            if (isSelectionMode) {
-                CircularCheckbox(
-                    checked        = isSelected,
-                    onCheckedChange = { onSelect() }
+@Composable
+private fun QuickAction(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(onClick = onClick)
+            .padding(vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(22.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun TaskRow(
+    task: Task,
+    today: LocalDate,
+    onToggle: () -> Unit,
+    onClick: () -> Unit
+) {
+    val palette = MaterialTheme.orbitPalette
+    OrbitCard(onClick = onClick) {
+        Row(
+            modifier = Modifier.padding(start = 8.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CircularCheck(
+                checked = task.isCompleted,
+                onCheckedChange = { onToggle() },
+                contentDescription = "Complete ${task.title}"
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = task.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
-            } else {
-                CircularCheckbox(
-                    checked        = task.isCompleted,
-                    onCheckedChange = { onToggle() }
+                val subtitle = when {
+                    task.isOverdue(today) -> "Overdue · ${task.dueDate?.formatRelative(today)}"
+                    task.isUrgent -> "Urgent"
+                    task.notes.isNotBlank() -> task.notes
+                    else -> null
+                }
+                if (subtitle != null) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (task.isOverdue(today)) palette.danger
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            if (task.isUrgent && !task.isCompleted) {
+                Tag(text = "Urgent", container = palette.urgentSurface, content = palette.danger)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HabitRow(state: HabitCardState, onToggle: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 8.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CircularCheck(
+            checked = state.completedToday,
+            onCheckedChange = { onToggle() },
+            contentDescription = "Check in ${state.habit.name}"
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = state.habit.name,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (state.streak > 0) {
+                Text(
+                    text = "${state.streak} day streak",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
     }
 }
 
-// ── Add / Edit task dialog ────────────────────────────────────────────────────
 @Composable
-fun TaskDialog(
-    existing: Task?,
-    onConfirm: (name: String, isUrgent: Boolean, isRollover: Boolean) -> Unit,
-    onDismiss: () -> Unit
+private fun UpcomingEventRow(
+    event: Event,
+    today: LocalDate,
+    onAddToCalendar: () -> Unit
 ) {
-    var name      by remember { mutableStateOf(existing?.name ?: "") }
-    var isUrgent  by remember { mutableStateOf(existing?.isUrgent ?: false) }
-    var isRollover by remember { mutableStateOf(existing?.isRollover ?: false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor   = MaterialTheme.colorScheme.surfaceContainer,
-        title = {
-            Text(
-                text  = if (existing == null) "Add Task" else "Edit Task",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                OutlinedTextField(
-                    value         = name,
-                    onValueChange = { name = it },
-                    label         = { Text("Task name") },
-                    singleLine    = true,
-                    modifier      = Modifier.fillMaxWidth(),
-                    shape         = RoundedCornerShape(10.dp)
+    OrbitCard {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = event.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Row(
-                    modifier              = Modifier.fillMaxWidth(),
-                    verticalAlignment     = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Rollover to next day", style = MaterialTheme.typography.bodyMedium)
-                    Switch(checked = isRollover, onCheckedChange = { isRollover = it })
-                }
-                Row(
-                    modifier              = Modifier.fillMaxWidth(),
-                    verticalAlignment     = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Urgent", style = MaterialTheme.typography.bodyMedium)
-                    Switch(checked = isUrgent, onCheckedChange = { isUrgent = it })
-                }
+                Text(
+                    text = "${event.occurrence.toLocalDate().formatRelative(today)} · ${event.occurrence.formatTime()}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { if (name.isNotBlank()) onConfirm(name.trim(), isUrgent, isRollover) }) {
-                Text(if (existing == null) "Add" else "Save", fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Discard") }
+            OrbitIconButton(
+                icon = Icons.Outlined.CalendarMonth,
+                contentDescription = "Add ${event.title} to calendar",
+                onClick = onAddToCalendar,
+                filled = false
+            )
         }
-    )
+    }
+}
+
+private fun greeting(username: String): String {
+    val name = username.trim().ifBlank { "there" }
+    return when (LocalTime.now().hour) {
+        in 5..11 -> "Good morning, $name"
+        in 12..16 -> "Good afternoon, $name"
+        in 17..21 -> "Good evening, $name"
+        else -> "Hello, $name"
+    }
 }

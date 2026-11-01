@@ -1,458 +1,392 @@
 package com.krata.orbit.ui.habits
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.krata.orbit.data.model.*
-import com.krata.orbit.ui.components.*
-import com.krata.orbit.ui.theme.BelfastGroteskBlackFamily
-import com.krata.orbit.ui.theme.HarmonyOsSansFamily
-import com.krata.orbit.viewmodel.HabitsViewModel
-import kotlinx.coroutines.flow.Flow
-import kotlin.math.roundToInt
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.krata.orbit.AppContainer
+import com.krata.orbit.data.model.HABIT_MILESTONES
+import com.krata.orbit.data.model.Habit
+import com.krata.orbit.domain.HabitSchedule
+import com.krata.orbit.ui.components.CircularCheck
+import com.krata.orbit.ui.components.ConfirmDialog
+import com.krata.orbit.ui.components.EmptyState
+import com.krata.orbit.ui.components.KeyValueRow
+import com.krata.orbit.ui.components.OrbitBottomSheet
+import com.krata.orbit.ui.components.OrbitCard
+import com.krata.orbit.ui.components.OrbitIconButton
+import com.krata.orbit.ui.components.OrbitOutlinedButton
+import com.krata.orbit.ui.components.OrbitScaffold
+import com.krata.orbit.ui.components.ProgressBar
+import com.krata.orbit.ui.components.ScreenHeader
+import com.krata.orbit.ui.components.Tag
+import com.krata.orbit.ui.components.asPercentLabel
+import com.krata.orbit.ui.navigation.NavigationBarContentPadding
+import com.krata.orbit.ui.sheets.HabitSheet
+import com.krata.orbit.ui.theme.orbitPalette
+import com.krata.orbit.util.shortLabel
+import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 @Composable
-fun HabitsScreen(viewModel: HabitsViewModel) {
-    val uiState      by viewModel.uiState.collectAsStateWithLifecycle()
-    var showAddDialog by remember { mutableStateOf(false) }
-    var editingHabit  by remember { mutableStateOf<Habit?>(null) }
-    var detailHabit   by remember { mutableStateOf<Habit?>(null) }
+fun HabitsScreen(container: AppContainer) {
+    val viewModel: HabitsViewModel = viewModel { HabitsViewModel(container) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val palette = MaterialTheme.orbitPalette
 
-    // Show detail screen if one is selected
-    detailHabit?.let { habit ->
-        HabitDetailScreen(
-            habitId   = habit.id,
-            viewModel = viewModel,
-            onBack    = { detailHabit = null }
-        )
-        return
-    }
+    var showCreate by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<Habit?>(null) }
+    var detail by remember { mutableStateOf<Habit?>(null) }
+    var deleting by remember { mutableStateOf<Habit?>(null) }
 
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    OrbitScaffold(snackbarHostState = snackbarHostState) { _ ->
         LazyColumn(
-            modifier       = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 120.dp)
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = NavigationBarContentPadding)
         ) {
-            item { TabBanner(title = "Habits") }
-
             item {
-                Row(
-                    modifier              = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    OrbitButton(
-                        text     = if (uiState.isSelectionMode) "Cancel" else "Add Habit",
-                        onClick  = { if (uiState.isSelectionMode) viewModel.exitSelectionMode() else showAddDialog = true },
-                        modifier = Modifier.weight(1f),
-                        icon     = if (!uiState.isSelectionMode) ({ Icon(Icons.Default.Add, null, Modifier.size(18.dp)) }) else null
-                    )
-                    if (uiState.isSelectionMode) {
-                        OrbitButton(
-                            text          = "Delete (${uiState.selectedIds.size})",
-                            onClick       = { viewModel.deleteSelected() },
-                            modifier      = Modifier.weight(1f),
-                            isDestructive = true,
-                            icon          = { Icon(Icons.Default.Delete, null, Modifier.size(18.dp)) }
-                        )
-                    } else {
-                        OrbitOutlinedButton(
-                            text     = "Delete Habits",
-                            onClick  = { viewModel.enterSelectionMode() },
-                            modifier = Modifier.weight(1f),
-                            icon     = { Icon(Icons.Default.DeleteOutline, null, Modifier.size(18.dp)) }
+                ScreenHeader(
+                    title = "Habits",
+                    subtitle = if (state.habits.isEmpty()) "Build your first routine"
+                    else "${state.doneToday} of ${state.scheduledToday} done today",
+                    trailing = {
+                        OrbitIconButton(
+                            icon = Icons.Outlined.Add,
+                            contentDescription = "Add habit",
+                            onClick = { showCreate = true }
                         )
                     }
-                }
-                Spacer(Modifier.height(12.dp))
-            }
-
-            if (uiState.habits.isEmpty()) {
-                item { EmptyState("No habits yet. Tap 'Add Habit' to begin.", modifier = Modifier.padding(16.dp)) }
-            } else {
-                items(uiState.habits, key = { it.id }) { habit ->
-                    HabitCard(
-                        habit           = habit,
-                        isSelectionMode = uiState.isSelectionMode,
-                        isSelected      = habit.id in uiState.selectedIds,
-                        onToggle        = { viewModel.toggleHabit(habit) },
-                        onSelect        = { viewModel.toggleSelection(habit.id) },
-                        onEdit          = { editingHabit = habit },
-                        onMoreInfo      = { detailHabit = habit },
-                        modifier        = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                    )
-                }
-            }
-        }
-
-        if (showAddDialog || editingHabit != null) {
-            HabitDialog(
-                existing  = editingHabit,
-                onConfirm = { habit ->
-                    if (editingHabit != null) viewModel.updateHabit(habit)
-                    else viewModel.addHabit(habit)
-                    showAddDialog = false; editingHabit = null
-                },
-                onDismiss = { showAddDialog = false; editingHabit = null }
-            )
-        }
-    }
-}
-
-// ── Habit detail screen ───────────────────────────────────────────────────────
-@Composable
-fun HabitDetailScreen(
-    habitId: Long,
-    viewModel: HabitsViewModel,
-    onBack: () -> Unit
-) {
-    val detailFlow: Flow<com.krata.orbit.viewmodel.HabitDetailState?> =
-        remember(habitId) { viewModel.getHabitDetail(habitId) }
-    val detail by detailFlow.collectAsStateWithLifecycle(initialValue = null)
-
-    detail?.let { state ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-        ) {
-            // Banner with back button
-            Row(
-                modifier          = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(start = 8.dp, end = 20.dp, top = 52.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Back")
-                }
-                Text(
-                    text  = state.habit.name,
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = BelfastGroteskBlackFamily,
-                        fontWeight = FontWeight.Black,
-                        color      = MaterialTheme.colorScheme.onBackground
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
                 )
             }
 
-            LazyColumn(
-                modifier       = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Streak stats card
+            if (state.habits.isNotEmpty()) {
                 item {
-                    OrbitCard {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(20.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            StatColumn(label = "Current Streak", value = "${state.habit.currentStreak} days")
-                            Divider(modifier = Modifier.height(48.dp).width(1.dp), color = MaterialTheme.colorScheme.outline)
-                            StatColumn(label = "Max Streak", value = "${state.habit.maxStreak} days")
-                        }
+                    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                        ProgressBar(
+                            progress = state.todayProgress,
+                            color = if (state.todayProgress >= 1f) palette.success
+                            else MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = state.todayProgress.asPercentLabel() + " of today's check-ins",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
+            }
 
-                // Achievements heading
+            if (state.habits.isEmpty()) {
                 item {
-                    SectionHeading(text = "ACHIEVEMENTS", modifier = Modifier.padding(top = 8.dp))
+                    EmptyState(
+                        icon = Icons.Outlined.SelfImprovement,
+                        title = "No habits yet",
+                        message = "Habits track streaks over time and can repeat daily, weekly or monthly.",
+                        actionLabel = "Add habit",
+                        onAction = { showCreate = true }
+                    )
                 }
-
-                // Achievement cards
-                items(HABIT_ACHIEVEMENT_DAYS) { days ->
-                    val unlocked = days in state.unlockedAchievements
-                    AchievementCard(days = days, unlocked = unlocked)
+            } else {
+                items(state.habits, key = { "habit-${it.habit.id}" }) { row ->
+                    Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp)) {
+                        HabitCard(
+                            row = row,
+                            today = state.today,
+                            onToggleToday = { viewModel.toggle(row.habit, state.today) },
+                            onToggleDate = { date -> viewModel.toggle(row.habit, date) },
+                            onClick = { detail = row.habit }
+                        )
+                    }
                 }
             }
-        }
-    } ?: run {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+
+            item { Spacer(Modifier.height(24.dp)) }
         }
     }
-}
 
-@Composable
-private fun StatColumn(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text  = value,
-            style = MaterialTheme.typography.headlineSmall.copy(
-                fontFamily = BelfastGroteskBlackFamily,
-                fontWeight = FontWeight.Black,
-                color      = MaterialTheme.colorScheme.onSurface
-            )
+    if (showCreate) {
+        HabitSheet(
+            existing = null,
+            onDismiss = { showCreate = false },
+            onSubmit = { habit ->
+                viewModel.add(habit)
+                showCreate = false
+                scope.launch { snackbarHostState.showSnackbar("Habit added") }
+            }
         )
-        Text(
-            text  = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+    }
+
+    editing?.let { habit ->
+        HabitSheet(
+            existing = habit,
+            onDismiss = { editing = null },
+            onSubmit = { updated ->
+                viewModel.update(updated)
+                editing = null
+                scope.launch { snackbarHostState.showSnackbar("Habit updated") }
+            }
+        )
+    }
+
+    detail?.let { habit ->
+        val row = state.habits.firstOrNull { it.habit.id == habit.id }
+        HabitDetailSheet(
+            habit = habit,
+            row = row,
+            onDismiss = { detail = null },
+            onEdit = { detail = null; editing = habit },
+            onDelete = { detail = null; deleting = habit }
+        )
+    }
+
+    deleting?.let { habit ->
+        ConfirmDialog(
+            title = "Delete habit?",
+            message = "\"${habit.name}\" and its completion history will be permanently removed.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                viewModel.delete(habit)
+                deleting = null
+                scope.launch { snackbarHostState.showSnackbar("Habit deleted") }
+            },
+            onDismiss = { deleting = null }
         )
     }
 }
 
-@Composable
-private fun AchievementCard(days: Int, unlocked: Boolean) {
-    OrbitCard {
-        Row(
-            modifier          = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                imageVector        = Icons.Default.EmojiEvents,
-                contentDescription = null,
-                tint               = if (unlocked) Color(0xFFFFD700) else Color.Transparent,
-                modifier           = Modifier.size(28.dp)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text  = "$days Day${if (days > 1) "s" else ""} Streak",
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontWeight = if (unlocked) FontWeight.Bold else FontWeight.Normal,
-                        color      = if (unlocked) MaterialTheme.colorScheme.onSurface
-                                     else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                )
-                Text(
-                    text  = if (unlocked) "Unlocked ✓" else "Locked",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = if (unlocked) Color(0xFF6BCB77) else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                )
-            }
-        }
-    }
-}
+// --- Building blocks ---
 
-// ── Habit card ────────────────────────────────────────────────────────────────
 @Composable
-fun HabitCard(
-    habit: Habit,
-    isSelectionMode: Boolean,
-    isSelected: Boolean,
-    onToggle: () -> Unit,
-    onSelect: () -> Unit,
-    onEdit: () -> Unit,
-    onMoreInfo: () -> Unit,
-    modifier: Modifier = Modifier
+private fun HabitCard(
+    row: HabitRowState,
+    today: LocalDate,
+    onToggleToday: () -> Unit,
+    onToggleDate: (LocalDate) -> Unit,
+    onClick: () -> Unit
 ) {
-    var offsetX by remember { mutableFloatStateOf(0f) }
-    val swipeThreshold = 120f
-
-    val bgColor = if (isSelected)
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-    else MaterialTheme.colorScheme.surfaceContainer
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(bgColor)
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onDragEnd = {
-                        when {
-                            offsetX > swipeThreshold  -> { onToggle(); offsetX = 0f }
-                            offsetX < -swipeThreshold -> { onEdit();   offsetX = 0f }
-                            else                      -> { offsetX = 0f }
-                        }
-                    },
-                    onHorizontalDrag = { _, delta ->
-                        offsetX = (offsetX + delta).coerceIn(-200f, 200f)
+    val palette = MaterialTheme.orbitPalette
+    OrbitCard(onClick = onClick) {
+        Column(modifier = Modifier.padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularCheck(
+                    checked = row.completedToday,
+                    onCheckedChange = { onToggleToday() },
+                    contentDescription = "Check in ${row.habit.name}"
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = row.habit.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = HabitSchedule.describe(row.habit),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (row.streak > 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Outlined.LocalFireDepartment,
+                            contentDescription = null,
+                            tint = palette.warning,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "${row.streak}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
-                )
-            }
-            .clickable { if (isSelectionMode) onSelect() }
-    ) {
-        Row(
-            modifier          = Modifier
-                .offset { IntOffset(offsetX.roundToInt(), 0) }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                imageVector        = Icons.Default.AutoAwesome,
-                contentDescription = null,
-                tint               = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier           = Modifier.size(22.dp)
-            )
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text  = habit.name,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        color          = if (habit.isCompletedToday) MaterialTheme.colorScheme.onSurfaceVariant
-                                         else MaterialTheme.colorScheme.onSurface,
-                        textDecoration = if (habit.isCompletedToday) TextDecoration.LineThrough else null,
-                        fontWeight     = FontWeight.Medium
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text  = "${habit.currentStreak} day${if (habit.currentStreak != 1) "s" else ""} streak 🔥",
-                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                )
+                }
             }
 
-            if (isSelectionMode) {
-                CircularCheckbox(checked = isSelected, onCheckedChange = { onSelect() })
-            } else {
-                CircularCheckbox(checked = habit.isCompletedToday, onCheckedChange = { onToggle() })
-            }
-        }
-
-        // More info row
-        if (!isSelectionMode) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+            Spacer(Modifier.height(10.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onMoreInfo() }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+                    .padding(start = 48.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
-                    text  = "More info",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontFamily = HarmonyOsSansFamily
+                row.week.forEach { date ->
+                    WeekDot(
+                        date = date,
+                        scheduled = HabitSchedule.isScheduled(row.habit, date),
+                        completed = row.habit.isCompletedOn(date),
+                        isToday = date == today,
+                        onClick = { onToggleDate(date) }
                     )
-                )
-                Spacer(Modifier.width(4.dp))
-                Icon(Icons.Default.ExpandMore, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }
 }
 
-// ── Add/Edit habit dialog ─────────────────────────────────────────────────────
 @Composable
-fun HabitDialog(
-    existing: Habit?,
-    onConfirm: (Habit) -> Unit,
-    onDismiss: () -> Unit
+private fun WeekDot(
+    date: LocalDate,
+    scheduled: Boolean,
+    completed: Boolean,
+    isToday: Boolean,
+    onClick: () -> Unit
 ) {
-    var name      by remember { mutableStateOf(existing?.name ?: "") }
-    var frequency by remember { mutableStateOf(existing?.frequency ?: HabitFrequency.DAILY) }
-    var weekday   by remember { mutableIntStateOf(existing?.weekday ?: 1) }
-    var monthDays by remember { mutableStateOf(existing?.monthDays ?: emptyList<Int>()) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor   = MaterialTheme.colorScheme.surfaceContainer,
-        title = {
-            Text(
-                if (existing == null) "Add Habit" else "Edit Habit",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-            )
-        },
-        text = {
-            Column(
-                modifier            = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedTextField(
-                    value = name, onValueChange = { name = it },
-                    label = { Text("Habit name") }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)
+    val palette = MaterialTheme.orbitPalette
+    val label = date.dayOfWeek.shortLabel().take(1)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .background(
+                    when {
+                        completed -> MaterialTheme.colorScheme.primary
+                        scheduled -> MaterialTheme.colorScheme.surfaceContainerHigh
+                        else -> androidx.compose.ui.graphics.Color.Transparent
+                    }
                 )
-
-                Text("Frequency", style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HabitFrequency.entries.forEach { freq ->
-                        FilterChip(
-                            selected = frequency == freq,
-                            onClick  = { frequency = freq },
-                            label    = { Text(freq.name.lowercase().replaceFirstChar { it.uppercase() }) }
-                        )
-                    }
+                .then(
+                    if (scheduled && !completed) {
+                        Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                    } else Modifier
+                )
+                .clickable(enabled = scheduled, role = Role.Checkbox, onClick = onClick)
+                .semantics {
+                    contentDescription = "${date.dayOfWeek.name.lowercase()} ${if (completed) "completed" else if (scheduled) "not completed" else "not scheduled"}"
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = when {
+                    completed -> MaterialTheme.colorScheme.onPrimary
+                    scheduled -> MaterialTheme.colorScheme.onSurfaceVariant
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                 }
+            )
+        }
+        if (isToday) {
+            Spacer(Modifier.height(3.dp))
+            Box(
+                modifier = Modifier
+                    .size(3.dp)
+                    .clip(CircleShape)
+                    .background(palette.success)
+            )
+        }
+    }
+}
 
-                if (frequency == HabitFrequency.WEEKLY) {
-                    Text("Day of week", style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                    val days = listOf("Mon","Tue","Wed","Thu","Fri","Sat","Sun")
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        days.forEachIndexed { i, day ->
-                            FilterChip(
-                                selected = weekday == i + 1,
-                                onClick  = { weekday = i + 1 },
-                                label    = { Text(day, style = MaterialTheme.typography.labelSmall) }
-                            )
-                        }
-                    }
-                }
+@Composable
+private fun HabitDetailSheet(
+    habit: Habit,
+    row: HabitRowState?,
+    onDismiss: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val palette = MaterialTheme.orbitPalette
+    val streak = row?.streak ?: 0
+    val best = row?.bestStreak ?: habit.bestStreak
+    val consistency = row?.consistency ?: 0f
 
-                if (frequency == HabitFrequency.MONTHLY) {
-                    Text("Days of month", style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                    Column {
-                        (1..31).toList().chunked(7).forEach { row ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                row.forEach { d ->
-                                    FilterChip(
-                                        selected = d in monthDays,
-                                        onClick  = { monthDays = if (d in monthDays) monthDays - d else monthDays + d },
-                                        label    = { Text("$d", style = MaterialTheme.typography.labelSmall) },
-                                        modifier = Modifier.size(36.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+    OrbitBottomSheet(
+        title = habit.name,
+        subtitle = HabitSchedule.describe(habit),
+        onDismiss = onDismiss,
+        primaryActionLabel = "Edit habit",
+        onPrimaryAction = onEdit,
+        secondaryActionLabel = "Close",
+        onSecondaryAction = onDismiss
+    ) {
+        OrbitCard {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                KeyValueRow("Current streak", "$streak day${if (streak == 1) "" else "s"}")
+                KeyValueRow("Best streak", "$best day${if (best == 1) "" else "s"}")
+                KeyValueRow("Last 30 days", consistency.asPercentLabel())
+                ProgressBar(
+                    progress = consistency,
+                    color = if (consistency >= 0.8f) palette.success else MaterialTheme.colorScheme.primary
+                )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                if (name.isNotBlank()) {
-                    onConfirm(
-                        Habit(
-                            id            = existing?.id ?: 0,
-                            name          = name.trim(),
-                            frequency     = frequency,
-                            weekday       = weekday,
-                            monthDays     = monthDays,
-                            currentStreak = existing?.currentStreak ?: 0,
-                            maxStreak     = existing?.maxStreak ?: 0,
-                            isCompletedToday  = existing?.isCompletedToday ?: false,
-                            lastCompletedDate = existing?.lastCompletedDate ?: ""
-                        )
-                    )
-                }
-            }) { Text(if (existing == null) "Add" else "Save", fontWeight = FontWeight.Bold) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Discard") } }
-    )
+        }
+
+        Text(
+            text = "Milestones",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            HABIT_MILESTONES.forEach { milestone ->
+                val unlocked = best >= milestone
+                Tag(
+                    text = "$milestone days",
+                    container = if (unlocked) palette.warning.copy(alpha = 0.18f)
+                    else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    content = if (unlocked) palette.warning else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
+        OrbitOutlinedButton(
+            text = "Delete habit",
+            onClick = onDelete,
+            modifier = Modifier.fillMaxWidth(),
+            icon = Icons.Outlined.Delete,
+            destructive = true
+        )
+    }
 }

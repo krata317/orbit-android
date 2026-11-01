@@ -1,147 +1,151 @@
 package com.krata.orbit.data.local
 
-import com.krata.orbit.data.local.entity.*
-import com.krata.orbit.data.model.*
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
+import com.krata.orbit.data.local.entity.BudgetCategoryEntity
+import com.krata.orbit.data.local.entity.BudgetMonthEntity
+import com.krata.orbit.data.local.entity.EventEntity
+import com.krata.orbit.data.local.entity.ExpenseEntity
+import com.krata.orbit.data.local.entity.HabitEntity
+import com.krata.orbit.data.local.entity.TaskEntity
+import com.krata.orbit.data.model.BudgetCategory
+import com.krata.orbit.data.model.CategoryIcon
+import com.krata.orbit.data.model.Event
+import com.krata.orbit.data.model.Expense
+import com.krata.orbit.data.model.Habit
+import com.krata.orbit.data.model.HabitFrequency
+import com.krata.orbit.data.model.Money
+import com.krata.orbit.data.model.Recurrence
+import com.krata.orbit.data.model.Task
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 
-private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+// ── Time helpers ──────────────────────────────────────────────────────────────
 
-// ── Task mappers ──────────────────────────────────────────────────────────────
-fun TaskEntity.toDomain() = Task(
-    id          = id,
-    name        = name,
+internal fun Long.toLocalDate(): LocalDate =
+    Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
+
+internal fun Long.toLocalDateTime(): LocalDateTime =
+    Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDateTime()
+
+internal fun LocalDateTime.toEpochMillis(): Long =
+    atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+private fun String.toIntList(): List<Int> =
+    if (isBlank()) emptyList() else split(",").mapNotNull { it.trim().toIntOrNull() }
+
+private fun List<Int>.toCsv(): String = joinToString(",")
+
+// ── Tasks ─────────────────────────────────────────────────────────────────────
+
+fun TaskEntity.toModel() = Task(
+    id = id,
+    title = title,
+    notes = notes,
     isCompleted = isCompleted,
-    isUrgent    = isUrgent,
-    isRollover  = isRollover,
-    position    = position
+    isUrgent = isUrgent,
+    dueDate = dueDateEpochDay?.let { LocalDate.ofEpochDay(it) },
+    completedAt = completedAt,
+    createdAt = createdAt,
+    sortOrder = sortOrder
 )
 
 fun Task.toEntity() = TaskEntity(
-    id          = id,
-    name        = name,
+    id = id,
+    title = title.trim(),
+    notes = notes,
     isCompleted = isCompleted,
-    isUrgent    = isUrgent,
-    isRollover  = isRollover,
-    position    = position
+    isUrgent = isUrgent,
+    dueDateEpochDay = dueDate?.toEpochDay(),
+    completedAt = completedAt,
+    createdAt = createdAt,
+    sortOrder = sortOrder
 )
 
-// ── Event mappers ─────────────────────────────────────────────────────────────
-fun EventEntity.toDomain() = Event(
-    id              = id,
-    name            = name,
-    description     = description,
-    dateTimeMillis  = dateTimeMillis,
-    isCompleted     = isCompleted,
-    isRecurring     = isRecurring,
-    frequency       = EventFrequency.valueOf(frequency.uppercase().ifEmpty { "NONE" }),
-    weekday         = weekday,
-    monthDays       = if (monthDays.isBlank()) emptyList()
-                      else monthDays.split(",").mapNotNull { it.trim().toIntOrNull() }
+// ── Events ────────────────────────────────────────────────────────────────────
+
+fun EventEntity.toModel() = Event(
+    id = id,
+    title = title,
+    notes = notes,
+    occurrence = occurrenceMillis.toLocalDateTime(),
+    durationMinutes = durationMinutes,
+    recurrence = runCatching { Recurrence.valueOf(recurrence) }.getOrDefault(Recurrence.NONE),
+    weekday = weekday,
+    monthDays = monthDays.toIntList(),
+    isCompleted = isCompleted,
+    seriesStart = seriesStartMillis.toLocalDateTime(),
+    createdAt = createdAt
 )
 
 fun Event.toEntity() = EventEntity(
-    id              = id,
-    name            = name,
-    description     = description,
-    dateTimeMillis  = dateTimeMillis,
-    isCompleted     = isCompleted,
-    isRecurring     = isRecurring,
-    frequency       = frequency.name.lowercase(),
-    weekday         = weekday,
-    monthDays       = monthDays.joinToString(",")
+    id = id,
+    title = title.trim(),
+    notes = notes,
+    occurrenceMillis = occurrence.toEpochMillis(),
+    durationMinutes = durationMinutes,
+    recurrence = recurrence.name,
+    weekday = weekday,
+    monthDays = monthDays.toCsv(),
+    isCompleted = isCompleted,
+    seriesStartMillis = seriesStart.toEpochMillis(),
+    createdAt = createdAt
 )
 
-// ── Habit mappers ─────────────────────────────────────────────────────────────
-fun HabitEntity.toDomain() = Habit(
-    id                = id,
-    name              = name,
-    frequency         = HabitFrequency.valueOf(frequency.uppercase().ifEmpty { "DAILY" }),
-    weekday           = weekday,
-    monthDays         = if (monthDays.isBlank()) emptyList()
-                        else monthDays.split(",").mapNotNull { it.trim().toIntOrNull() },
-    currentStreak     = currentStreak,
-    maxStreak         = maxStreak,
-    isCompletedToday  = isCompletedToday,
-    lastCompletedDate = lastCompletedDate
+// ── Habits ────────────────────────────────────────────────────────────────────
+
+fun HabitEntity.toModel(completedDates: Set<LocalDate> = emptySet()) = Habit(
+    id = id,
+    name = name,
+    frequency = runCatching { HabitFrequency.valueOf(frequency) }.getOrDefault(HabitFrequency.DAILY),
+    weekday = weekday,
+    monthDays = monthDays.toIntList(),
+    createdAt = LocalDate.ofEpochDay(createdAtEpochDay),
+    bestStreak = bestStreak,
+    completedDates = completedDates
 )
 
-fun Habit.toEntity() = HabitEntity(
-    id                = id,
-    name              = name,
-    frequency         = frequency.name.lowercase(),
-    weekday           = weekday,
-    monthDays         = monthDays.joinToString(","),
-    currentStreak     = currentStreak,
-    maxStreak         = maxStreak,
-    isCompletedToday  = isCompletedToday,
-    lastCompletedDate = lastCompletedDate
+fun Habit.toEntity(existingId: Long = id) = HabitEntity(
+    id = existingId,
+    name = name.trim(),
+    frequency = frequency.name,
+    weekday = weekday,
+    monthDays = monthDays.toCsv(),
+    createdAtEpochDay = createdAt.toEpochDay(),
+    bestStreak = bestStreak
 )
 
-// ── Budget mappers ────────────────────────────────────────────────────────────
-@kotlinx.serialization.Serializable
-private data class CategoryJson(val name: String, val iconName: String)
+// ── Budget ────────────────────────────────────────────────────────────────────
 
-fun BudgetMonthEntity.toDomain(): BudgetMonth {
-    val cats = try {
-        json.decodeFromString<List<CategoryJson>>(categories.ifBlank { "[]" })
-            .map { BudgetCategory(it.name, it.iconName) }
-    } catch (_: Exception) {
-        DEFAULT_BUDGET_CATEGORIES
-    }
-    return BudgetMonth(
-        monthKey      = monthKey,
-        budgetAmount  = budgetAmount,
-        categories    = cats.ifEmpty { DEFAULT_BUDGET_CATEGORIES }
-    )
-}
+fun BudgetCategoryEntity.toModel() = BudgetCategory(
+    id = id,
+    name = name,
+    icon = runCatching { CategoryIcon.valueOf(icon) }.getOrDefault(CategoryIcon.OTHER),
+    sortOrder = sortOrder
+)
 
-fun BudgetMonth.toEntity(): BudgetMonthEntity {
-    val catsJson = json.encodeToString(
-        categories.map { CategoryJson(it.name, it.iconName) }
-    )
-    return BudgetMonthEntity(
-        monthKey      = monthKey,
-        budgetAmount  = budgetAmount,
-        categories    = catsJson
-    )
-}
+fun BudgetCategory.toEntity() = BudgetCategoryEntity(
+    id = id,
+    name = name.trim(),
+    icon = icon.name,
+    sortOrder = sortOrder
+)
 
-// ── Expense mappers ───────────────────────────────────────────────────────────
-fun ExpenseEntity.toDomain() = Expense(
-    id          = id,
-    monthKey    = monthKey,
+fun ExpenseEntity.toModel(categoryName: String) = Expense(
+    id = id,
     description = description,
-    amount      = amount,
-    dayOfMonth  = dayOfMonth,
-    category    = category,
-    createdAt   = createdAt
+    amount = Money(amountMinor),
+    categoryId = categoryId,
+    categoryName = categoryName,
+    date = LocalDate.ofEpochDay(dateEpochDay),
+    createdAt = createdAt
 )
 
 fun Expense.toEntity() = ExpenseEntity(
-    id          = id,
-    monthKey    = monthKey,
-    description = description,
-    amount      = amount,
-    dayOfMonth  = dayOfMonth,
-    category    = category,
-    createdAt   = createdAt
-)
-
-// ── Coding cache mappers ──────────────────────────────────────────────────────
-fun PotdCacheEntity.toDomain() = PotdItem(
-    site        = site,
-    problemName = problemName,
-    difficulty  = difficulty,
-    url         = url
-)
-
-fun ContestCacheEntity.toDomain() = ContestItem(
-    id              = id,
-    site            = site,
-    title           = title,
-    url             = url,
-    startTimeMillis = startTimeMillis,
-    endTimeMillis   = endTimeMillis,
-    coverImage      = coverImage
+    id = id,
+    description = description.trim(),
+    amountMinor = amount.minor,
+    categoryId = categoryId,
+    dateEpochDay = date.toEpochDay(),
+    createdAt = createdAt
 )

@@ -1,95 +1,165 @@
 # Orbit
 
-### A Student's Personal Manager
+**Orbit is a personal organiser for the four things people actually keep track of: what to do, what is
+coming up, what to keep doing, and what you spent.**
 
-Orbit is an all-in-one productivity app built for students who want to manage their academic and personal life from a single place.
+Most productivity apps ask you to pick a lane — a to-do app here, a habit tracker there, a budgeting
+spreadsheet somewhere else. Orbit puts all four in one place, in a single calm interface, and keeps
+them working together. It runs entirely on your phone: no account, no sign-in, no subscription, no
+cloud.
 
-Instead of juggling multiple apps for planning, reminders, habit tracking, coding practice, and budgeting, Orbit brings everything together in one clean, offline-first experience.
+---
 
-## Highlights
+## The problem Orbit solves
 
-* Unified task, event, habit, coding, and budget management
-* Offline-first design with local data storage
-* Smart recurring schedules for events and habits
-* Progress tracking with visual analytics and charts
-* Coding Problem of the Day and contest tracking
-* Configurable reminder notifications
-* Dark, Light, and System display modes
-* Modern, production-grade Android UI
-* Fast, lightweight, and privacy-friendly
+Day-to-day life is a mix of small commitments: a task you promised to finish, a class that repeats
+every Monday, a habit you are trying to keep alive, and a month that runs out of budget before it runs
+out of days. Juggling four apps for that is more work than the work itself.
 
-## Technology & Architecture
+Orbit is built around a simple idea — **one place, opened once or twice a day, that tells you where you
+stand**. The dashboard shows what is left today; the other tabs hold the detail. Everything works
+offline, and nothing you type leaves the device.
 
-### Architecture
+---
 
-* Clean Architecture
-* MVVM
-* Repository Pattern
-* Offline-First Design
+## Who it is for
 
-### Android Stack
+- **Students and early-career professionals** managing classes, deadlines and a monthly allowance.
+- **Anyone building routines** who wants streaks and check-ins without a gamified app shouting at them.
+- **People who prefer local-first software** — no accounts, no sync, no analytics, no tracking.
+- **Users who want their phone to be useful at a glance**, through home screen widgets rather than by
+  opening an app.
 
-* Jetpack Compose
-* Room Database
-* WorkManager
-* Navigation Compose
-* Material 3
+Orbit is deliberately general-purpose. It is not tied to a course, a job or a single workflow.
 
-### Libraries & Tools
+---
 
-* Hilt Dependency Injection
-* Kotlin Coroutines & Flow
-* MPAndroidChart
-* Retrofit
-* GitHub Releases Update System
+## What you can do
 
-## Minimum Requirements
+### Tasks — a daily list that does not lose things
 
-* Android 10 (API 29) or higher
+Add a task in a couple of taps, mark it urgent to pin it to the top, or give it a due date. Anything
+you do not finish stays visible as **overdue** instead of quietly disappearing, and finished work
+collapses into a "completed today" group so the list stays short.
 
-## Installation
+Tasks are never deleted overnight. If you skip a day, your list is still there when you come back.
 
-### Option 1: Download APK
+### Events — schedules that repeat properly
 
-Download the latest APK from the GitHub Releases page and install it on your Android device.
+Create one-off events or repeat them **daily, weekly or monthly** — including several days of the month
+at once, such as the 1st and the 15th. Orbit always shows the next occurrence, so a weekly event never
+goes stale, and ticking a repeating event moves it straight to its next date.
 
-### Option 2: Build from Source
+Events are grouped by day with plain labels — "Today", "Tomorrow", then the date — and you can look
+back at what has already passed.
 
-```bash
-git clone https://github.com/<username>/orbit.git
-```
+### Habits — streaks that reflect reality
 
-Open the project in Android Studio and build:
+Set a habit for every day, one day a week, or specific days of the month. Orbit shows your **current
+streak**, your best streak, and a seven-day strip you can tap to log or correct any day in the last
+week. Milestones from one day to a full year mark your progress.
 
-```bash
-./gradlew assembleRelease
-```
+Because check-ins are stored as history rather than a counter, fixing a missed day recalculates your
+streak honestly.
 
-The generated APK can then be installed on any supported Android device.
+### Budget — a month at a glance
 
-## Privacy
+Set a monthly amount, log expenses against categories, and see what is left without opening a
+spreadsheet. Orbit shows spending by category with proportional bars, flags when you have gone over
+budget, and keeps each month separate so you can look back at previous ones.
 
-Orbit respects user privacy.
+Expenses can be edited or deleted, and the category list is yours to shape.
 
-* No accounts
-* No cloud storage
-* No analytics
-* No user tracking
-* No personal data collection
+### Home — the one screen that answers "where do I stand?"
 
-All user data remains on the device and is never transmitted to external servers.
+The dashboard combines a daily progress ring, today's tasks, today's habit check-ins, the next few
+events, and a month-to-date spending bar. Four quick-action buttons let you add a task, habit, event or
+expense without navigating anywhere first.
 
-## Future Plans
+---
 
-* Calendar integration
-* Home screen widgets
-* Enhanced analytics and visualizations
-* Additional productivity tools
-* UI and accessibility improvements
-* Data import/export utilities
+## Home screen widgets
+
+Orbit works from the launcher, not just from inside the app. Three widgets are available:
+
+| Widget | What it gives you |
+| --- | --- |
+| **Quick add** | Four buttons — task, habit, event, expense — plus a live summary of what is left today. |
+| **Tasks** | Your open tasks. Tap the circle to complete one without opening Orbit. |
+| **Habits** | Today's habits with their streaks. Tap to check in or undo. |
+
+Widgets read and write the same data as the app, so a task ticked on the launcher is ticked inside the
+app, and the other way round. They keep working after a restart or reboot, and they never require you
+to open Orbit first.
+
+---
+
+## Google Calendar
+
+Any event can be sent to your calendar with one tap — from the event card, the event details, or the
+dashboard. Orbit passes across the title, notes, date, start and end time, the time zone, and the
+repeat rule, then **lets you review and save it in your own calendar app**.
+
+Orbit never asks for calendar access and never reads your existing calendar. If no calendar app is
+installed, it tells you rather than failing silently.
+
+---
+
+## Reminders
+
+- **A daily nudge** at a time you choose, telling you how many tasks are still open.
+- **Event reminders** a set number of minutes before an event starts — from 5 minutes to 2 hours.
+
+Both are optional and can be switched off. Reminders survive a reboot and adapt if you change time
+zone. Orbit works completely without them.
+
+---
+
+## Your data stays yours
+
+- Everything is stored in a local database on the device.
+- No accounts, no sign-in, no cloud sync, no analytics, no advertising, no tracking.
+- The app makes **no network requests at all**.
+- Uninstalling Orbit removes its data; Android's own backup can carry it to a new phone if you have
+  that enabled.
+
+---
+
+## Appearance and accessibility
+
+Orbit follows your system theme or can be pinned to light or dark mode. Touch targets are sized for
+comfortable use, icon-only actions are labelled for screen readers, completion controls announce their
+state, and text scales with your system font size.
+
+---
+
+## Getting Orbit
+
+Orbit is an Android app for **Android 10 and newer**. Builds are produced from source with Android
+Studio; see `LICENSE` for the terms. There are no API keys, accounts or external services to configure
+— installing the app is all that is required.
+
+---
+
+## Frequently asked
+
+**Does Orbit need an internet connection?**
+No. It never uses the network.
+
+**Can I use Orbit without notifications?**
+Yes. Reminders are entirely optional; every feature works with notifications disabled.
+
+**What happens to tasks I do not finish?**
+They stay on your list and are marked overdue. Orbit does not delete them.
+
+**Can I have more than one of the same widget?**
+Yes — place as many as you like; all of them stay in sync.
+
+**Does Orbit read my calendar?**
+No. It only hands a single event to your calendar app when you ask it to.
+
+---
 
 ## License
 
-This project is licensed under the MIT License.
-
-Orbit is a free and open-source software.
+MIT. See `LICENSE`.

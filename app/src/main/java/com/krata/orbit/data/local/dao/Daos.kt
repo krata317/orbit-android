@@ -1,136 +1,167 @@
 package com.krata.orbit.data.local.dao
 
-import androidx.room.*
-import com.krata.orbit.data.local.entity.*
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import com.krata.orbit.data.local.entity.BudgetCategoryEntity
+import com.krata.orbit.data.local.entity.BudgetMonthEntity
+import com.krata.orbit.data.local.entity.EventEntity
+import com.krata.orbit.data.local.entity.ExpenseEntity
+import com.krata.orbit.data.local.entity.HabitCompletionEntity
+import com.krata.orbit.data.local.entity.HabitEntity
+import com.krata.orbit.data.local.entity.TaskEntity
 import kotlinx.coroutines.flow.Flow
 
-// ── Tasks DAO ─────────────────────────────────────────────────────────────────
+// ── Tasks ─────────────────────────────────────────────────────────────────────
+
 @Dao
 interface TaskDao {
-    @Query("SELECT * FROM tasks ORDER BY isUrgent DESC, isCompleted ASC, position ASC")
-    fun getAllTasks(): Flow<List<TaskEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertTask(task: TaskEntity): Long
+    @Query(
+        """
+        SELECT * FROM tasks
+        ORDER BY isCompleted ASC,
+                 isUrgent DESC,
+                 CASE WHEN dueDateEpochDay IS NULL THEN 0 ELSE 1 END ASC,
+                 dueDateEpochDay ASC,
+                 sortOrder ASC,
+                 createdAt ASC
+        """
+    )
+    fun observeAll(): Flow<List<TaskEntity>>
+
+    @Query("SELECT * FROM tasks WHERE id = :id")
+    suspend fun findById(id: Long): TaskEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(task: TaskEntity): Long
 
     @Update
-    suspend fun updateTask(task: TaskEntity)
+    suspend fun update(task: TaskEntity)
 
     @Delete
-    suspend fun deleteTask(task: TaskEntity)
+    suspend fun delete(task: TaskEntity)
 
-    @Query("DELETE FROM tasks WHERE id IN (:ids)")
-    suspend fun deleteTasksByIds(ids: List<Long>)
+    @Query("DELETE FROM tasks WHERE isCompleted = 1")
+    suspend fun deleteCompleted(): Int
 
-    @Query("DELETE FROM tasks WHERE isRollover = 0")
-    suspend fun deleteNonRolloverTasks()
+    @Query("UPDATE tasks SET isCompleted = 1, completedAt = :at WHERE id = :id")
+    suspend fun markCompleted(id: Long, at: Long)
 
-    @Query("UPDATE tasks SET isCompleted = 0 WHERE isRollover = 1")
-    suspend fun resetRolloverTasks()
+    @Query("UPDATE tasks SET isCompleted = 0, completedAt = NULL WHERE id = :id")
+    suspend fun markOpen(id: Long)
 
-    @Query("SELECT COUNT(*) FROM tasks")
-    suspend fun getTotalTaskCount(): Int
-
-    @Query("SELECT COUNT(*) FROM tasks WHERE isCompleted = 1")
-    suspend fun getCompletedTaskCount(): Int
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM tasks")
+    suspend fun nextSortOrder(): Int
 }
 
-// ── Events DAO ────────────────────────────────────────────────────────────────
+// ── Events ────────────────────────────────────────────────────────────────────
+
 @Dao
 interface EventDao {
-    @Query("SELECT * FROM events ORDER BY isCompleted ASC, dateTimeMillis ASC")
-    fun getAllEvents(): Flow<List<EventEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertEvent(event: EventEntity): Long
+    @Query("SELECT * FROM events ORDER BY occurrenceMillis ASC")
+    fun observeAll(): Flow<List<EventEntity>>
+
+    @Query("SELECT * FROM events")
+    suspend fun getAllOnce(): List<EventEntity>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(event: EventEntity): Long
 
     @Update
-    suspend fun updateEvent(event: EventEntity)
+    suspend fun update(event: EventEntity)
 
     @Delete
-    suspend fun deleteEvent(event: EventEntity)
+    suspend fun delete(event: EventEntity)
 
-    @Query("DELETE FROM events WHERE id IN (:ids)")
-    suspend fun deleteEventsByIds(ids: List<Long>)
-
-    @Query("SELECT * FROM events WHERE isRecurring = 0 AND dateTimeMillis < :nowMillis")
-    suspend fun getExpiredOneTimeEvents(nowMillis: Long): List<EventEntity>
-
-    @Query("SELECT * FROM events WHERE isRecurring = 1")
-    suspend fun getAllRecurringEvents(): List<EventEntity>
+    @Query("UPDATE events SET occurrenceMillis = :occurrenceMillis, isCompleted = 0 WHERE id = :id")
+    suspend fun advance(id: Long, occurrenceMillis: Long)
 }
 
-// ── Habits DAO ────────────────────────────────────────────────────────────────
+// ── Habits ────────────────────────────────────────────────────────────────────
+
 @Dao
 interface HabitDao {
-    @Query("SELECT * FROM habits ORDER BY isCompletedToday ASC, name ASC")
-    fun getAllHabits(): Flow<List<HabitEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertHabit(habit: HabitEntity): Long
+    @Query("SELECT * FROM habits ORDER BY name COLLATE NOCASE ASC")
+    fun observeHabits(): Flow<List<HabitEntity>>
+
+    @Query("SELECT * FROM habit_completions")
+    fun observeCompletions(): Flow<List<HabitCompletionEntity>>
+
+    @Query("SELECT * FROM habits WHERE id = :id")
+    suspend fun findById(id: Long): HabitEntity?
+
+    @Query("SELECT * FROM habit_completions WHERE habitId = :habitId")
+    suspend fun completionsFor(habitId: Long): List<HabitCompletionEntity>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(habit: HabitEntity): Long
 
     @Update
-    suspend fun updateHabit(habit: HabitEntity)
+    suspend fun update(habit: HabitEntity)
 
     @Delete
-    suspend fun deleteHabit(habit: HabitEntity)
+    suspend fun delete(habit: HabitEntity)
 
-    @Query("DELETE FROM habits WHERE id IN (:ids)")
-    suspend fun deleteHabitsByIds(ids: List<Long>)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertCompletion(completion: HabitCompletionEntity)
 
-    @Query("SELECT * FROM habits")
-    suspend fun getAllHabitsOnce(): List<HabitEntity>
+    @Query("DELETE FROM habit_completions WHERE habitId = :habitId AND dateEpochDay = :epochDay")
+    suspend fun deleteCompletion(habitId: Long, epochDay: Long)
+
+    @Query("UPDATE habits SET bestStreak = :value WHERE id = :id")
+    suspend fun setBestStreak(id: Long, value: Int)
 }
 
-// ── Budget DAO ────────────────────────────────────────────────────────────────
+// ── Budget ────────────────────────────────────────────────────────────────────
+
 @Dao
 interface BudgetDao {
-    @Query("SELECT * FROM budget_month WHERE monthKey = :monthKey LIMIT 1")
-    fun getBudgetMonth(monthKey: String): Flow<BudgetMonthEntity?>
 
-    @Query("SELECT * FROM budget_month WHERE monthKey = :monthKey LIMIT 1")
-    suspend fun getBudgetMonthOnce(monthKey: String): BudgetMonthEntity?
+    @Query("SELECT * FROM budget_months WHERE monthKey = :monthKey")
+    fun observeMonth(monthKey: String): Flow<BudgetMonthEntity?>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertBudgetMonth(budget: BudgetMonthEntity)
-
-    @Query("SELECT * FROM expenses WHERE monthKey = :monthKey ORDER BY createdAt ASC")
-    fun getExpensesForMonth(monthKey: String): Flow<List<ExpenseEntity>>
+    @Query("SELECT * FROM budget_months WHERE monthKey = :monthKey")
+    suspend fun findMonth(monthKey: String): BudgetMonthEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertExpense(expense: ExpenseEntity)
+    suspend fun upsertMonth(month: BudgetMonthEntity)
 
-    @Query("DELETE FROM expenses WHERE monthKey = :monthKey")
-    suspend fun deleteExpensesForMonth(monthKey: String)
+    @Query("SELECT * FROM budget_categories ORDER BY sortOrder ASC, name COLLATE NOCASE ASC")
+    fun observeCategories(): Flow<List<BudgetCategoryEntity>>
 
-    @Query("DELETE FROM budget_month WHERE monthKey = :monthKey")
-    suspend fun deleteBudgetMonthRecord(monthKey: String)
-}
+    @Query("SELECT COUNT(*) FROM budget_categories")
+    suspend fun categoryCount(): Int
 
-// ── Coding Cache DAO ──────────────────────────────────────────────────────────
-@Dao
-interface CodingCacheDao {
-    @Query("SELECT * FROM potd_cache")
-    fun getAllPotd(): Flow<List<PotdCacheEntity>>
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertCategory(category: BudgetCategoryEntity): Long
 
-    @Query("SELECT * FROM potd_cache")
-    suspend fun getAllPotdOnce(): List<PotdCacheEntity>
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertCategories(categories: List<BudgetCategoryEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertPotd(potd: PotdCacheEntity)
+    @Query("DELETE FROM budget_categories WHERE id = :id")
+    suspend fun deleteCategory(id: Long)
 
-    @Query("SELECT * FROM contest_cache ORDER BY startTimeMillis ASC")
-    fun getAllContests(): Flow<List<ContestCacheEntity>>
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM budget_categories")
+    suspend fun nextCategorySortOrder(): Int
 
-    @Query("SELECT * FROM contest_cache ORDER BY startTimeMillis ASC")
-    suspend fun getAllContestsOnce(): List<ContestCacheEntity>
+    @Query("SELECT * FROM expenses WHERE dateEpochDay BETWEEN :fromEpochDay AND :toEpochDay ORDER BY dateEpochDay DESC, createdAt DESC")
+    fun observeExpensesBetween(fromEpochDay: Long, toEpochDay: Long): Flow<List<ExpenseEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertContest(contest: ContestCacheEntity)
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertExpense(expense: ExpenseEntity): Long
 
-    @Query("DELETE FROM contest_cache WHERE site = :site")
-    suspend fun deleteContestsBySite(site: String)
+    @Update
+    suspend fun updateExpense(expense: ExpenseEntity)
 
-    @Query("DELETE FROM contest_cache")
-    suspend fun deleteAllContests()
+    @Delete
+    suspend fun deleteExpense(expense: ExpenseEntity)
+
+    @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM expenses WHERE dateEpochDay BETWEEN :fromEpochDay AND :toEpochDay")
+    suspend fun sumBetween(fromEpochDay: Long, toEpochDay: Long): Long
 }

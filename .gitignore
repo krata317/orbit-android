@@ -5,6 +5,11 @@
 
 local.properties
 
+# Signing material must never be committed.
+*.jks
+*.keystore
+keystore.properties
+
 .idea/caches/
 .idea/libraries/
 .idea/workspace.xml
@@ -21,3 +26,4 @@ captures/
 .cxx/
 
 .DS_Store
+.workbuddy-ai/

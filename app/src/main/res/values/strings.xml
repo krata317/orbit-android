@@ -1,6 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Orbit</string>
-    <string name="app_tagline">your life\'s operating system</string>
-    <string name="made_by">Made by Krata</string>
+    <string name="app_tagline">Your life, in orbit</string>
+
+    <!-- Home screen widgets -->
+    <string name="widget_task">Task</string>
+    <string name="widget_habit">Habit</string>
+    <string name="widget_event">Event</string>
+    <string name="widget_expense">Expense</string>
+
+    <string name="widget_quick_add_title">Quick add</string>
+    <string name="widget_quick_add_description">Add a task, habit, event or expense without opening Orbit.</string>
+
+    <string name="widget_tasks_title">Today</string>
+    <string name="widget_tasks_description">Your open tasks with one-tap completion.</string>
+    <string name="widget_tasks_empty">Nothing left for today. Tap + to add a task.</string>
+
+    <string name="widget_habits_title">Habits</string>
+    <string name="widget_habits_description">Tick off today\'s habits and keep your streaks alive.</string>
+
+    <string name="widget_toggle_item">Toggle completion</string>
+    <string name="widget_add_task">Add task</string>
+    <string name="widget_add_habit">Add habit</string>
+    <string name="widget_add_event">Add event</string>
+    <string name="widget_add_expense">Add expense</string>
 </resources>
