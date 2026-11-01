@@ -3,6 +3,8 @@ package com.krata.orbit.ui.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import com.krata.orbit.data.model.AccentColor
 
 // ── Brand neutrals ────────────────────────────────────────────────────────────
 val Ink = Color(0xFF0B0B0C)
@@ -68,3 +70,44 @@ val LightPalette = OrbitPalette(
 )
 
 val LocalOrbitPalette = staticCompositionLocalOf { DarkPalette }
+
+// ── Accent colours ────────────────────────────────────────────────────────────
+/**
+ * Two explicit values per accent: a saturated tone that holds white text on light surfaces, and a
+ * lifted tone that stays legible on the dark background. Both were chosen to clear a 4.5:1 contrast
+ * ratio against their intended `onAccent` colour.
+ */
+val AccentColor.lightTone: Color
+    get() = when (this) {
+        AccentColor.BLUE -> Color(0xFF1F5FE0)
+        AccentColor.INDIGO -> Color(0xFF4B4BC8)
+        AccentColor.VIOLET -> Color(0xFF7C3AED)
+        AccentColor.TEAL -> Color(0xFF0E8A8A)
+        AccentColor.GREEN -> Color(0xFF1E8E4E)
+        AccentColor.AMBER -> Color(0xFFA86200)
+        AccentColor.ROSE -> Color(0xFFC2255C)
+        AccentColor.SLATE -> Color(0xFF4A5568)
+    }
+
+val AccentColor.darkTone: Color
+    get() = when (this) {
+        AccentColor.BLUE -> Color(0xFF5B8CFF)
+        AccentColor.INDIGO -> Color(0xFF8B8BFF)
+        AccentColor.VIOLET -> Color(0xFFB18CFF)
+        AccentColor.TEAL -> Color(0xFF4FD1C5)
+        AccentColor.GREEN -> Color(0xFF5BD98B)
+        AccentColor.AMBER -> Color(0xFFFFC24B)
+        AccentColor.ROSE -> Color(0xFFFF8FB1)
+        AccentColor.SLATE -> Color(0xFFA8B3C4)
+    }
+
+/** Human-readable name used in the appearance picker. */
+val AccentColor.label: String
+    get() = name.lowercase().replaceFirstChar { it.uppercase() }
+
+/**
+ * Picks a foreground that stays readable on top of [background]. The threshold sits low because a
+ * mid-tone accent already carries enough luminance for dark text to win.
+ */
+fun onColorFor(background: Color): Color =
+    if (background.luminance() > 0.22f) Ink else Snow

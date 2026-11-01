@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krata.orbit.AppContainer
 import com.krata.orbit.OrbitApp
+import com.krata.orbit.data.model.AccentColor
 import com.krata.orbit.data.model.AppTheme
 import com.krata.orbit.data.model.BudgetCategory
 import com.krata.orbit.data.model.Event
@@ -74,7 +76,8 @@ class QuickAddActivity : ComponentActivity() {
 
         setContent {
             val theme by container.preferences.theme.collectAsStateWithLifecycle(AppTheme.DARK)
-            OrbitTheme(appTheme = theme) {
+            val accent by container.preferences.accent.collectAsStateWithLifecycle(AccentColor.BLUE)
+            OrbitTheme(appTheme = theme, accent = accent) {
                 QuickAddHost(
                     container = container,
                     kind = kind,
@@ -99,20 +102,35 @@ private fun QuickAddHost(
         categories = container.budgetRepository.observeCategories().first()
     }
 
+    // Slides in once on open so the transition from the launcher feels continuous.
+    var shown by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { shown = true }
+
     androidx.compose.foundation.layout.BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
     ) {
         val sheetMaxHeight = this.maxHeight * 0.92f
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f))
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onDismiss
-                ),
-            contentAlignment = Alignment.BottomCenter
+                )
+        )
+
+        androidx.compose.animation.AnimatedVisibility(
+            visible = shown,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = androidx.compose.animation.slideInVertically(
+                animationSpec = androidx.compose.animation.core.tween(260),
+                initialOffsetY = { it / 3 }
+            ) + androidx.compose.animation.fadeIn(
+                animationSpec = androidx.compose.animation.core.tween(200)
+            )
         ) {
             Surface(
                 modifier = Modifier
@@ -133,8 +151,9 @@ private fun QuickAddHost(
                         .navigationBarsPadding()
                         .imePadding()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp, vertical = 22.dp)
+                        .padding(start = 20.dp, end = 20.dp, bottom = 22.dp)
                 ) {
+                    SheetGrabber()
                     when (kind) {
                         WidgetContract.KIND_HABIT -> HabitQuickAdd(container, onSaved, onDismiss)
                         WidgetContract.KIND_EVENT -> EventQuickAdd(container, onSaved, onDismiss)
@@ -147,18 +166,32 @@ private fun QuickAddHost(
     }
 }
 
+/** Drag affordance so the sheet reads as a sheet even though it cannot be dragged. */
 @Composable
-private fun SheetTitle(title: String, subtitle: String) {
-    Column {
-        Text(text = title, style = MaterialTheme.typography.headlineSmall)
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+private fun SheetGrabber() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp, bottom = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .width(38.dp)
+                .height(4.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
         )
-        Spacer(Modifier.height(16.dp))
     }
+}
+
+@Composable
+private fun SheetTitle(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.headlineSmall,
+        modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
+    )
 }
 
 @Composable
@@ -188,7 +221,7 @@ private fun TaskQuickAdd(container: AppContainer, onSaved: () -> Unit, onDismiss
     val state = rememberTaskFormState(null)
     val scope = rememberCoroutineScope()
 
-    SheetTitle("New task", "Added straight to today's list")
+    SheetTitle("New task")
     TaskFormFields(state)
     SheetActions(
         confirmLabel = "Add task",
@@ -214,7 +247,7 @@ private fun HabitQuickAdd(container: AppContainer, onSaved: () -> Unit, onDismis
     val state = rememberHabitFormState(null)
     val scope = rememberCoroutineScope()
 
-    SheetTitle("New habit", "Pick how often you want to check in")
+    SheetTitle("New habit")
     HabitFormFields(state)
     SheetActions(
         confirmLabel = "Add habit",
@@ -235,7 +268,7 @@ private fun EventQuickAdd(container: AppContainer, onSaved: () -> Unit, onDismis
     val state = rememberEventFormState(null)
     val scope = rememberCoroutineScope()
 
-    SheetTitle("New event", "Schedule it now, export to your calendar later")
+    SheetTitle("New event")
     EventFormFields(state)
     SheetActions(
         confirmLabel = "Add event",
@@ -261,7 +294,7 @@ private fun ExpenseQuickAdd(
     val state = rememberExpenseFormState(null, categories.firstOrNull()?.id)
     val scope = rememberCoroutineScope()
 
-    SheetTitle("New expense", "Logged against this month's budget")
+    SheetTitle("New expense")
     if (categories.isEmpty()) {
         Text(
             text = "No categories yet. Open Orbit → Budget to create one first.",

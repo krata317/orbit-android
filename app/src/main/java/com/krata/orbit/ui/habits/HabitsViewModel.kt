@@ -4,10 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.krata.orbit.AppContainer
 import com.krata.orbit.data.model.Habit
+import com.krata.orbit.data.model.MilestoneCelebration
 import com.krata.orbit.domain.HabitSchedule
 import com.krata.orbit.util.todayFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -35,6 +39,10 @@ data class HabitsUiState(
 }
 
 class HabitsViewModel(private val container: AppContainer) : ViewModel() {
+
+    /** One-shot milestone events. A shared flow (not state) so a celebration cannot replay. */
+    private val _celebrations = MutableSharedFlow<MilestoneCelebration>(extraBufferCapacity = 1)
+    val celebrations: SharedFlow<MilestoneCelebration> = _celebrations.asSharedFlow()
 
     val uiState: StateFlow<HabitsUiState> = combine(
         container.habitRepository.observeHabits(),
@@ -72,7 +80,9 @@ class HabitsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun toggle(habit: Habit, date: LocalDate) = viewModelScope.launch {
-        container.habitRepository.toggle(habit, date)
+        container.habitRepository.toggle(habit, date)?.let { celebration ->
+            _celebrations.emit(celebration)
+        }
     }
 
     fun delete(habit: Habit) = viewModelScope.launch {

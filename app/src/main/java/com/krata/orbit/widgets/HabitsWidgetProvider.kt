@@ -29,14 +29,14 @@ class HabitsWidgetProvider : BaseWidgetProvider() {
         val visible = scheduled.take(MAX_ROWS)
 
         val counter = when {
-            scheduled.isEmpty() -> "Nothing today"
+            scheduled.isEmpty() -> "None"
             done == scheduled.size -> "All done"
-            else -> "$done/${scheduled.size} done"
+            else -> "$done/${scheduled.size}"
         }
         val footer = when {
             scheduled.isEmpty() -> "No habits scheduled today"
             visible.size < scheduled.size -> "+${scheduled.size - visible.size} more in Orbit"
-            else -> "Tap a circle to log a habit"
+            else -> "Tap a circle to check in"
         }
 
         widgetIds.forEach { widgetId ->
@@ -79,7 +79,7 @@ class HabitsWidgetProvider : BaseWidgetProvider() {
             setTextViewText(R.id.row_title, habit.name)
             if (streak > 0) {
                 setViewVisibility(R.id.row_trailing, View.VISIBLE)
-                setTextViewText(R.id.row_trailing, "$streak")
+                setTextViewText(R.id.row_trailing, "${streak}d")
             } else {
                 setViewVisibility(R.id.row_trailing, View.GONE)
             }

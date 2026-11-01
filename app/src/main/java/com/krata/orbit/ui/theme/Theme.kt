@@ -3,6 +3,7 @@ package com.krata.orbit.ui.theme
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -12,9 +13,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.krata.orbit.data.model.AccentColor
 import com.krata.orbit.data.model.AppTheme
 
 private val DarkColors = darkColorScheme(
@@ -91,9 +94,33 @@ val OrbitShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp)
 )
 
+/**
+ * Swaps the neutral primary of the base scheme for the chosen accent. Only the accent-bearing roles
+ * change, so surfaces, text and semantic colours stay exactly as designed.
+ */
+private fun colorSchemeFor(dark: Boolean, accent: AccentColor): ColorScheme {
+    val base = if (dark) DarkColors else LightColors
+    val primary = if (dark) accent.darkTone else accent.lightTone
+    val onPrimary = onColorFor(primary)
+
+    // Soft tint for selected rows, chips and banners.
+    val container = primary.copy(alpha = if (dark) 0.22f else 0.12f)
+        .compositeOver(base.surfaceContainerHigh)
+    val onContainer = if (dark) accent.darkTone else accent.lightTone
+
+    return base.copy(
+        primary = primary,
+        onPrimary = onPrimary,
+        primaryContainer = container,
+        onPrimaryContainer = onContainer,
+        inversePrimary = if (dark) accent.lightTone else accent.darkTone
+    )
+}
+
 @Composable
 fun OrbitTheme(
-    appTheme: AppTheme = AppTheme.SYSTEM,
+    appTheme: AppTheme = AppTheme.DARK,
+    accent: AccentColor = AccentColor.BLUE,
     content: @Composable () -> Unit
 ) {
     val dark = when (appTheme) {
@@ -102,7 +129,7 @@ fun OrbitTheme(
         AppTheme.SYSTEM -> isSystemInDarkTheme()
     }
 
-    val colors = if (dark) DarkColors else LightColors
+    val colors = colorSchemeFor(dark, accent)
     val palette = if (dark) DarkPalette else LightPalette
 
     val view = LocalView.current

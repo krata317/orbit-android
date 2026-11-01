@@ -99,8 +99,11 @@ fun EventsScreen(container: AppContainer) {
             item {
                 ScreenHeader(
                     title = "Events",
-                    subtitle = if (state.totalUpcoming == 0) "Nothing scheduled"
-                    else "${state.totalUpcoming} upcoming",
+                    subtitle = when {
+                        state.totalUpcoming == 0 -> "Nothing scheduled"
+                        state.totalUpcoming == 1 -> "1 upcoming"
+                        else -> "${state.totalUpcoming} upcoming"
+                    },
                     trailing = {
                         OrbitIconButton(
                             icon = Icons.Outlined.Add,
@@ -135,9 +138,9 @@ fun EventsScreen(container: AppContainer) {
                         icon = Icons.Outlined.EventBusy,
                         title = if (state.filter == EventFilter.UPCOMING) "No upcoming events" else "Nothing in the past",
                         message = if (state.filter == EventFilter.UPCOMING) {
-                            "Add a lecture, meeting or reminder and export it to your calendar in one tap."
+                            "Add an event to see it here."
                         } else {
-                            "Completed and past events will collect here."
+                            "Completed and past events appear here."
                         },
                         actionLabel = if (state.filter == EventFilter.UPCOMING) "Add event" else null,
                         onAction = if (state.filter == EventFilter.UPCOMING) {
@@ -384,11 +387,6 @@ private fun EventDetailSheet(
             modifier = Modifier.fillMaxWidth(),
             icon = Icons.Outlined.Delete,
             destructive = true
-        )
-        Text(
-            text = "Calendar export opens your calendar app so you can review the entry before saving.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

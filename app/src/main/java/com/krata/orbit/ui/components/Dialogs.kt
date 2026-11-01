@@ -1,7 +1,7 @@
 package com.krata.orbit.ui.components
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -23,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -41,6 +43,7 @@ fun OrbitBottomSheet(
     secondaryActionLabel: String? = null,
     onSecondaryAction: (() -> Unit)? = null,
     destructivePrimary: Boolean = false,
+    header: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -53,65 +56,82 @@ fun OrbitBottomSheet(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = null
     ) {
-        BoxWithConstraints(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .imePadding()
         ) {
-            // Cap the scrolling area so the action row is always reachable on tall forms and in
-            // landscape, without relying on weight inside an unbounded sheet column.
-            val scrollMaxHeight = this.maxHeight * 0.78f
-
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 4.dp)
-                ) {
-                    Text(text = title, style = MaterialTheme.typography.headlineSmall)
-                    if (subtitle != null) {
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = scrollMaxHeight)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    content = content
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (secondaryActionLabel != null && onSecondaryAction != null) {
-                        OrbitOutlinedButton(
-                            text = secondaryActionLabel,
-                            onClick = onSecondaryAction,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    OrbitButton(
-                        text = primaryActionLabel,
-                        onClick = onPrimaryAction,
-                        enabled = primaryActionEnabled,
-                        destructive = destructivePrimary,
-                        modifier = Modifier.weight(1f)
+            Column(
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 4.dp)
+            ) {
+                Text(text = title, style = MaterialTheme.typography.headlineSmall)
+                if (subtitle != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
+
+            if (header != null) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    content = { header() }
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = sheetScrollMaxHeight())
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                content = content
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (secondaryActionLabel != null && onSecondaryAction != null) {
+                    OrbitOutlinedButton(
+                        text = secondaryActionLabel,
+                        onClick = onSecondaryAction,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                OrbitButton(
+                    text = primaryActionLabel,
+                    onClick = onPrimaryAction,
+                    enabled = primaryActionEnabled,
+                    destructive = destructivePrimary,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
+}
+
+/**
+ * Maximum height for a sheet's scrolling region.
+ *
+ * This is deliberately derived from the window, **not** from the sheet's own measured height. An
+ * earlier version read the height from `BoxWithConstraints` inside the sheet, which created a
+ * measurement feedback loop (content height → sheet height → content cap → content height). During
+ * the sheet's open animation that loop re-measured every frame and made tall sheets visibly bounce
+ * up and down while the user dragged them.
+ */
+@Composable
+@SuppressLint("ConfigurationScreenWidthHeight")
+private fun sheetScrollMaxHeight(): Dp {
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    return screenHeight * 0.62f
 }
 
 /** Confirmation dialog for anything that destroys data. */
@@ -141,22 +161,5 @@ fun ConfirmDialog(
         dismissButton = {
             OrbitTextButton(text = dismissLabel, onClick = onDismiss)
         }
-    )
-}
-
-/** Informational dialog used for "about" style content. */
-@Composable
-fun InfoDialog(
-    title: String,
-    onDismiss: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(24.dp),
-        title = { Text(text = title, style = MaterialTheme.typography.titleLarge) },
-        text = { Column(content = content) },
-        confirmButton = { OrbitTextButton(text = "Close", onClick = onDismiss) }
     )
 }

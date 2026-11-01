@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#1FFFFFFF" />
+<!-- Inset glass tile used for the quick-add actions. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
     <corners android:radius="16dp" />
+    <gradient
+        android:angle="270"
+        android:endColor="#B3121218"
+        android:startColor="#CC24242E"
+        android:type="linear" />
+    <stroke
+        android:width="1dp"
+        android:color="#1FFFFFFF" />
 </shape>

@@ -29,11 +29,11 @@ class TasksWidgetProvider : BaseWidgetProvider() {
 
         val counter = when {
             open.isEmpty() -> "All done"
-            overdue > 0 -> "${open.size} open · $overdue overdue"
             else -> "${open.size} open"
         }
         val footer = when {
             open.isEmpty() -> "Nothing left for today"
+            overdue > 0 -> "$overdue overdue · tap a circle to complete"
             visible.size < open.size -> "+${open.size - visible.size} more in Orbit"
             else -> "Tap a circle to complete"
         }

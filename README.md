@@ -59,6 +59,10 @@ Set a habit for every day, one day a week, or specific days of the month. Orbit 
 streak**, your best streak, and a seven-day strip you can tap to log or correct any day in the last
 week. Milestones from one day to a full year mark your progress.
 
+Every habit has its own **milestones page**, listing all achievements with the date each was earned
+and live progress towards the next one. Reaching a milestone triggers a short celebration, shown once
+and recorded so it never repeats.
+
 Because check-ins are stored as history rather than a counter, fixing a missed day recalculates your
 streak honestly.
 
@@ -127,9 +131,11 @@ zone. Orbit works completely without them.
 
 ## Appearance and accessibility
 
-Orbit follows your system theme or can be pinned to light or dark mode. Touch targets are sized for
-comfortable use, icon-only actions are labelled for screen readers, completion controls announce their
-state, and text scales with your system font size.
+Orbit opens in dark mode by default and can be pinned to light or dark, or follow your system setting.
+A **choice of accent colours** — blue by default — recolours buttons, selected states, highlights and
+progress indicators across the whole app, in either mode. Touch targets are sized for comfortable use,
+icon-only actions are labelled for screen readers, completion controls announce their state, and text
+scales with your system font size.
 
 ---
 

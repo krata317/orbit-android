@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.krata.orbit.data.local.dao.BudgetDao
 import com.krata.orbit.data.local.dao.EventDao
@@ -15,6 +16,7 @@ import com.krata.orbit.data.local.entity.EventEntity
 import com.krata.orbit.data.local.entity.ExpenseEntity
 import com.krata.orbit.data.local.entity.HabitCompletionEntity
 import com.krata.orbit.data.local.entity.HabitEntity
+import com.krata.orbit.data.local.entity.HabitMilestoneEntity
 import com.krata.orbit.data.local.entity.TaskEntity
 import com.krata.orbit.data.model.DEFAULT_CATEGORIES
 import java.time.YearMonth
@@ -25,11 +27,12 @@ import java.time.YearMonth
         EventEntity::class,
         HabitEntity::class,
         HabitCompletionEntity::class,
+        HabitMilestoneEntity::class,
         BudgetMonthEntity::class,
         BudgetCategoryEntity::class,
         ExpenseEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class OrbitDatabase : RoomDatabase() {
@@ -53,9 +56,32 @@ abstract class OrbitDatabase : RoomDatabase() {
         private fun build(context: Context): OrbitDatabase =
             Room.databaseBuilder(context, OrbitDatabase::class.java, DATABASE_NAME)
                 .addCallback(seedCallback)
-                // V1 had no shipped release; a destructive upgrade is the safest migration path.
+                .addMigrations(MIGRATION_1_2)
+                // Safety net for any schema change that has no explicit migration yet.
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
+
+        /**
+         * Adds the milestone table. Rows are back-filled lazily by the habit repository the first
+         * time a habit's milestones are read, so existing streaks get their real achievement dates
+         * without a heavy migration.
+         */
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `habit_milestones` (
+                        `habitId` INTEGER NOT NULL,
+                        `days` INTEGER NOT NULL,
+                        `achievedOnEpochDay` INTEGER NOT NULL,
+                        PRIMARY KEY(`habitId`, `days`),
+                        FOREIGN KEY(`habitId`) REFERENCES `habits`(`id`)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
 
         private val seedCallback = object : Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {

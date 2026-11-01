@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#FFFFFFFF" />
+<!-- Solid light tile for the single primary action; deliberately accent-neutral. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
     <corners android:radius="16dp" />
+    <gradient
+        android:angle="270"
+        android:endColor="#E6FFFFFF"
+        android:startColor="#FFFFFFFF"
+        android:type="linear" />
 </shape>

@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +49,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.krata.orbit.AppContainer
 import com.krata.orbit.data.model.Event
 import com.krata.orbit.data.model.MoneyFormat
+import com.krata.orbit.data.model.MilestoneCelebration
 import com.krata.orbit.data.model.Task
 import com.krata.orbit.integrations.CalendarIntegration
 import com.krata.orbit.ui.components.CircularCheck
@@ -63,6 +65,7 @@ import com.krata.orbit.ui.components.Tag
 import com.krata.orbit.ui.components.asPercentLabel
 import com.krata.orbit.ui.navigation.NavigationBarContentPadding
 import com.krata.orbit.ui.navigation.OrbitTab
+import com.krata.orbit.ui.habits.MilestoneCelebrationOverlay
 import com.krata.orbit.ui.sheets.EventSheet
 import com.krata.orbit.ui.sheets.ExpenseSheet
 import com.krata.orbit.ui.sheets.HabitSheet
@@ -98,6 +101,11 @@ fun HomeScreen(
 
     var sheet by remember { mutableStateOf<HomeSheet?>(null) }
     var showCompleted by remember { mutableStateOf(false) }
+    var celebration by remember { mutableStateOf<MilestoneCelebration?>(null) }
+
+    LaunchedEffect(viewModel) {
+        viewModel.celebrations.collect { celebration = it }
+    }
 
     OrbitScaffold(snackbarHostState = snackbarHostState) { _ ->
         LazyColumn(
@@ -159,7 +167,7 @@ fun HomeScreen(
                     EmptyState(
                         icon = Icons.Outlined.TaskAlt,
                         title = "A clean slate",
-                        message = "Add a task for today and it will appear right here.",
+                        message = "Add a task for today.",
                         actionLabel = "Add task",
                         onAction = { sheet = HomeSheet.NewTask }
                     )
@@ -366,6 +374,11 @@ fun HomeScreen(
         )
         null -> Unit
     }
+
+    MilestoneCelebrationOverlay(
+        celebration = celebration,
+        onDismiss = { celebration = null }
+    )
 }
 
 // ── Building blocks ───────────────────────────────────────────────────────────
@@ -397,13 +410,15 @@ private fun TodayCard(state: HomeUiState) {
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(4.dp))
+                val detail = when {
+                    state.overdueTasks > 0 -> "${state.overdueTasks} overdue"
+                    state.habitsTotal > 0 -> "${state.habitsDone}/${state.habitsTotal} habits checked in"
+                    state.totalTasks == 0 -> "Add a task to start your day"
+                    state.isAllClear -> "Everything checked off for today"
+                    else -> "Keep going, you are close"
+                }
                 Text(
-                    text = when {
-                        state.overdueTasks > 0 -> "${state.overdueTasks} overdue"
-                        state.habitsTotal > 0 -> "${state.habitsDone}/${state.habitsTotal} habits checked in"
-                        state.totalTasks == 0 -> "Add a task to start your day"
-                        else -> "Keep going, you are close"
-                    },
+                    text = detail,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.DirectionsCar
@@ -215,7 +216,7 @@ fun BudgetScreen(container: AppContainer) {
             if (breakdown.isEmpty()) {
                 item {
                     Text(
-                        text = "No spending recorded for this month yet.",
+                        text = "No spending recorded this month.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
@@ -241,7 +242,7 @@ fun BudgetScreen(container: AppContainer) {
                     EmptyState(
                         icon = Icons.Outlined.Payments,
                         title = "No expenses yet",
-                        message = "Log what you spend to see where your money goes each month.",
+                        message = "Add an expense to track this month.",
                         actionLabel = "Add expense",
                         onAction = { showAddExpense = true }
                     )
@@ -486,27 +487,31 @@ private fun CategoryManagerSheet(
         title = "Categories",
         onDismiss = onDismiss,
         primaryActionLabel = "Done",
-        onPrimaryAction = onDismiss
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OrbitTextField(
-                value = newName,
-                onValueChange = { newName = it },
-                label = "New category",
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(Modifier.width(8.dp))
-            OrbitIconButton(
-                icon = Icons.Outlined.Add,
-                contentDescription = "Add category",
-                onClick = {
-                    if (newName.isNotBlank()) {
-                        onAdd(newName)
-                        newName = ""
+        onPrimaryAction = onDismiss,
+        // The input row sits outside the scrolling region so it stays put while the list scrolls
+        // and so focusing it never fights the sheet's own drag handling.
+        header = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OrbitTextField(
+                    value = newName,
+                    onValueChange = { newName = it },
+                    label = "New category",
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(8.dp))
+                OrbitIconButton(
+                    icon = Icons.Outlined.Add,
+                    contentDescription = "Add category",
+                    onClick = {
+                        if (newName.isNotBlank()) {
+                            onAdd(newName)
+                            newName = ""
+                        }
                     }
-                }
-            )
+                )
+            }
         }
+    ) {
         categories.forEach { category ->
             Row(
                 modifier = Modifier
@@ -543,6 +548,7 @@ private fun CategoryManagerSheet(
 private fun CategoryIcon.vector(): ImageVector = when (this) {
     CategoryIcon.FOOD -> Icons.Outlined.Restaurant
     CategoryIcon.SHOPPING -> Icons.Outlined.ShoppingBag
+    CategoryIcon.CART -> Icons.Outlined.ShoppingCart
     CategoryIcon.BILLS -> Icons.AutoMirrored.Outlined.ReceiptLong
     CategoryIcon.ENTERTAINMENT -> Icons.Outlined.Movie
     CategoryIcon.TRANSPORT -> Icons.Outlined.DirectionsCar

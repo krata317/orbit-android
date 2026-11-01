@@ -1,11 +1,13 @@
 package com.krata.orbit.ui.profile
 
 import android.content.Intent
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,14 +20,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.Widgets
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,19 +49,22 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.krata.orbit.AppContainer
 import com.krata.orbit.BuildConfig
+import com.krata.orbit.data.model.AccentColor
 import com.krata.orbit.data.model.AppTheme
-import com.krata.orbit.data.model.ReminderSettings
 import com.krata.orbit.ui.components.ChipRow
 import com.krata.orbit.ui.components.ConfirmDialog
-import com.krata.orbit.ui.components.InfoDialog
 import com.krata.orbit.ui.components.OptionChip
 import com.krata.orbit.ui.components.OrbitBottomSheet
 import com.krata.orbit.ui.components.OrbitCard
@@ -72,29 +78,31 @@ import com.krata.orbit.ui.navigation.NavigationBarContentPadding
 import com.krata.orbit.ui.theme.GradientEnd
 import com.krata.orbit.ui.theme.GradientMid
 import com.krata.orbit.ui.theme.GradientStart
+import com.krata.orbit.ui.theme.darkTone
+import com.krata.orbit.ui.theme.label
+import com.krata.orbit.ui.theme.lightTone
+import com.krata.orbit.ui.theme.onColorFor
 import kotlinx.coroutines.launch
 
 @Composable
-fun ProfileScreen(container: AppContainer) {
+fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit) {
     val viewModel: ProfileViewModel = viewModel { ProfileViewModel(container) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val appTheme = state.theme
 
     var showNameEditor by remember { mutableStateOf(false) }
     var showTaskTimePicker by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
     var showClearCompletedConfirm by remember { mutableStateOf(false) }
-    var infoDialog by remember { mutableStateOf<ProfileInfo?>(null) }
 
     OrbitScaffold(snackbarHostState = snackbarHostState) { _ ->
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(bottom = NavigationBarContentPadding)
         ) {
-            item { ScreenHeader(title = "Profile", subtitle = "Settings and about") }
+            item { ScreenHeader(title = "Profile") }
 
             // ── Identity ──────────────────────────────────────────────────────
             item {
@@ -127,11 +135,6 @@ fun ProfileScreen(container: AppContainer) {
                                     text = state.username.ifBlank { "Add your name" },
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "Local account · nothing leaves this device",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             OrbitIconButton(
@@ -169,14 +172,34 @@ fun ProfileScreen(container: AppContainer) {
                             AppTheme.entries.forEach { theme ->
                                 OptionChip(
                                     label = theme.name.lowercase().replaceFirstChar { it.uppercase() },
-                                    selected = appTheme == theme,
-                                    onClick = {
-                                        viewModel.setTheme(theme)
-                                    },
+                                    selected = state.theme == theme,
+                                    onClick = { viewModel.setTheme(theme) },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
                         }
+
+                        Spacer(Modifier.height(20.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Outlined.Palette,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                text = "Accent colour",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        AccentPicker(
+                            selected = state.accent,
+                            isDark = state.theme != AppTheme.LIGHT,
+                            onSelect = viewModel::setAccent
+                        )
                     }
                 }
             }
@@ -201,8 +224,8 @@ fun ProfileScreen(container: AppContainer) {
                             )
                         }
                         ToggleRow(
-                            label = "Remind me",
-                            description = "A single notification listing how many tasks are still open",
+                            label = "Daily reminder",
+                            description = "One notification listing how many tasks are still open",
                             checked = state.reminders.taskRemindersEnabled,
                             onCheckedChange = { enabled ->
                                 viewModel.setReminders(state.reminders.copy(taskRemindersEnabled = enabled))
@@ -222,7 +245,7 @@ fun ProfileScreen(container: AppContainer) {
                         Spacer(Modifier.height(8.dp))
                         ToggleRow(
                             label = "Event reminders",
-                            description = "Alert before an upcoming event starts",
+                            description = "Alert a few minutes before an event starts",
                             checked = state.reminders.eventRemindersEnabled,
                             onCheckedChange = { enabled ->
                                 viewModel.setReminders(state.reminders.copy(eventRemindersEnabled = enabled))
@@ -285,67 +308,26 @@ fun ProfileScreen(container: AppContainer) {
                 OrbitCard(modifier = Modifier.padding(horizontal = 20.dp)) {
                     Column {
                         SettingRow(
-                            label = "Home screen widgets",
-                            description = "Quick add, tasks and habits",
-                            icon = Icons.Outlined.Widgets,
-                            onClick = { infoDialog = ProfileInfo.Widgets }
+                            label = "Privacy policy",
+                            icon = Icons.Outlined.Shield,
+                            onClick = onOpenPrivacy
                         )
                         androidx.compose.material3.HorizontalDivider(
                             color = MaterialTheme.colorScheme.outlineVariant
                         )
                         SettingRow(
-                            label = "Google Calendar",
-                            description = "Export events in one tap",
-                            icon = Icons.Outlined.CalendarMonth,
-                            onClick = { infoDialog = ProfileInfo.Calendar }
-                        )
-                        androidx.compose.material3.HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
-                        SettingRow(
-                            label = "Privacy",
-                            description = "Offline-first, no accounts",
-                            icon = Icons.Outlined.Info,
-                            onClick = { infoDialog = ProfileInfo.Privacy }
-                        )
-                        androidx.compose.material3.HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
-                        SettingRow(
-                            label = "Version",
+                            label = "Release notes",
                             value = "Orbit ${BuildConfig.VERSION_NAME}",
-                            icon = Icons.Outlined.Info,
+                            icon = Icons.Outlined.NewReleases,
                             onClick = {
                                 val intent = Intent(
                                     Intent.ACTION_VIEW,
-                                    "https://github.com/krata-dev/orbit-android".toUri()
+                                    "https://github.com/krata317/orbit-android/releases".toUri()
                                 )
                                 runCatching { context.startActivity(intent) }
                             }
                         )
                     }
-                }
-            }
-
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "Orbit",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = "Your life, in orbit",
-                        style = MaterialTheme.typography.bodySmall.copy(letterSpacing = 0.4.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
                 }
             }
         }
@@ -411,53 +393,61 @@ fun ProfileScreen(container: AppContainer) {
             onDismiss = { showResetConfirm = false }
         )
     }
-
-    when (val info = infoDialog) {
-        ProfileInfo.Widgets -> InfoDialog(
-            title = "Home screen widgets",
-            onDismiss = { infoDialog = null }
-        ) {
-            InfoText(
-                "Orbit ships three widgets. Long-press your home screen, choose Widgets, then Orbit:\n\n" +
-                    "• Quick add — create a task, habit, event or expense without opening the app.\n" +
-                    "• Tasks — tick tasks off straight from the launcher.\n" +
-                    "• Habits — log today's check-ins and watch streaks update.\n\n" +
-                    "Every widget writes to the same local database, so changes appear in Orbit immediately."
-            )
-        }
-        ProfileInfo.Calendar -> InfoDialog(
-            title = "Google Calendar",
-            onDismiss = { infoDialog = null }
-        ) {
-            InfoText(
-                "Tap the calendar icon on any event to hand it to your calendar app. Orbit pre-fills the " +
-                    "title, description, start and end time, time zone and recurrence rule, then lets you " +
-                    "review and save inside the calendar app.\n\n" +
-                    "Orbit never asks for calendar permissions and never reads your existing calendar."
-            )
-        }
-        ProfileInfo.Privacy -> InfoDialog(
-            title = "Privacy",
-            onDismiss = { infoDialog = null }
-        ) {
-            InfoText(
-                "Orbit stores everything in a local database on this device. There are no accounts, no " +
-                    "analytics and no cloud sync. Uninstalling the app removes all of its data."
-            )
-        }
-        null -> Unit
-    }
 }
 
-private enum class ProfileInfo { Widgets, Calendar, Privacy }
-
+/**
+ * Colour swatches for the accent setting. The selected swatch grows and shows a check, which keeps
+ * the choice obvious without relying on colour alone.
+ */
 @Composable
-private fun InfoText(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurface
-    )
+private fun AccentPicker(
+    selected: AccentColor,
+    isDark: Boolean,
+    onSelect: (AccentColor) -> Unit
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        AccentColor.entries.forEach { accent ->
+            val tone = if (isDark) accent.darkTone else accent.lightTone
+            val isSelected = accent == selected
+            val diameter by animateDpAsState(
+                targetValue = if (isSelected) 38.dp else 32.dp,
+                label = "accent_swatch"
+            )
+
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.RadioButton) { onSelect(accent) }
+                    .semantics {
+                        contentDescription = accent.label
+                        role = Role.RadioButton
+                        stateDescription = if (isSelected) "Selected" else "Not selected"
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(diameter)
+                        .clip(CircleShape)
+                        .background(tone),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = onColorFor(tone),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -516,7 +506,6 @@ private fun NameSheet(current: String, onDismiss: () -> Unit, onConfirm: (String
     var name by remember { mutableStateOf(current) }
     OrbitBottomSheet(
         title = "Your name",
-        subtitle = "Used only for the greeting on your dashboard",
         onDismiss = onDismiss,
         primaryActionLabel = "Save",
         onPrimaryAction = { onConfirm(name) },

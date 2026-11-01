@@ -81,6 +81,29 @@ data class HabitCompletionEntity(
     val dateEpochDay: Long
 )
 
+/**
+ * A milestone a habit has unlocked. The composite key guarantees one row per (habit, threshold),
+ * which is what makes duplicate celebrations impossible.
+ */
+@Entity(
+    tableName = "habit_milestones",
+    primaryKeys = ["habitId", "days"],
+    foreignKeys = [
+        ForeignKey(
+            entity = HabitEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["habitId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ]
+)
+data class HabitMilestoneEntity(
+    val habitId: Long,
+    val days: Int,
+    /** Date the streak first reached [days]. */
+    val achievedOnEpochDay: Long
+)
+
 // ── Budget ────────────────────────────────────────────────────────────────────
 
 @Entity(tableName = "budget_months")

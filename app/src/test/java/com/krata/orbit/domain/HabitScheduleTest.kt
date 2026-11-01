@@ -1,5 +1,6 @@
 package com.krata.orbit.domain
 
+import com.krata.orbit.data.model.HABIT_MILESTONES
 import com.krata.orbit.data.model.Habit
 import com.krata.orbit.data.model.HabitFrequency
 import org.junit.Assert.assertEquals
@@ -118,5 +119,51 @@ class HabitScheduleTest {
         val habit = dailyHabit(setOf(today, today.minusDays(1), today.minusDays(2)))
         val ratio = HabitSchedule.consistency(habit, today, days = 30)
         assertEquals(3f / 30f, ratio, 0.001f)
+    }
+
+    @Test
+    fun `milestone dates record the day each threshold was reached`() {
+        val habit = dailyHabit(
+            (0L..9L).map { today.minusDays(9 - it) }.toSet()
+        )
+        val dates = HabitSchedule.milestoneDates(habit, listOf(1, 3, 5, 7, 10))
+
+        // A ten-day run starting nine days ago.
+        assertEquals(today.minusDays(9), dates[1])
+        assertEquals(today.minusDays(7), dates[3])
+        assertEquals(today.minusDays(5), dates[5])
+        assertEquals(today.minusDays(3), dates[7])
+        assertEquals(today, dates[10])
+    }
+
+    @Test
+    fun `milestone dates keep the earliest run and skip unreached thresholds`() {
+        // Two short runs of three, never four.
+        val habit = dailyHabit(
+            setOf(
+                today.minusDays(10), today.minusDays(9), today.minusDays(8),
+                today.minusDays(2), today.minusDays(1), today
+            )
+        )
+        val dates = HabitSchedule.milestoneDates(habit, listOf(1, 3, 5))
+
+        assertEquals(today.minusDays(10), dates[1])
+        assertEquals(today.minusDays(8), dates[3])
+        assertFalse(dates.containsKey(5))
+    }
+
+    @Test
+    fun `milestone dates ignore completions on unscheduled days`() {
+        val habit = weeklyHabit(weekday = 7, completed = setOf(today))
+        val dates = HabitSchedule.milestoneDates(habit, listOf(1, 3))
+        assertEquals(today, dates[1])
+        assertFalse(dates.containsKey(3))
+    }
+
+    @Test
+    fun `milestone list is ascending, unique and includes 69 days`() {
+        assertTrue(HABIT_MILESTONES.contains(69))
+        assertEquals(HABIT_MILESTONES.sorted(), HABIT_MILESTONES)
+        assertEquals(HABIT_MILESTONES.distinct(), HABIT_MILESTONES)
     }
 }

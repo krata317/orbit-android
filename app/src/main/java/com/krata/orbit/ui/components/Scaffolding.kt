@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -25,21 +27,39 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.krata.orbit.ui.navigation.NavigationBarClearance
 import com.krata.orbit.ui.theme.SectionLabelStyle
 
 /**
  * Standard screen shell: themed background, snackbar host and status-bar aware content. The floating
  * navigation bar is owned by the navigation host, so screens only have to reserve bottom padding.
+ *
+ * The snackbar is offset by the navigation bar's height plus the system navigation-bar inset.
+ * Scaffold's `contentWindowInsets` is zero (screens place their own insets), so without this the
+ * message would be drawn underneath both the floating bar and the gesture/navigation area.
  */
 @Composable
 fun OrbitScaffold(
     snackbarHostState: SnackbarHostState,
     content: @Composable (PaddingValues) -> Unit
 ) {
+    val navigationInset = WindowInsets.navigationBars
+        .asPaddingValues()
+        .calculateBottomPadding()
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = navigationInset + NavigationBarClearance + 8.dp
+                )
+            )
+        },
         // Screens handle insets themselves (headers pad the status bar, the nav bar pads the
         // navigation bar) so Scaffold must not add a second layer.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),

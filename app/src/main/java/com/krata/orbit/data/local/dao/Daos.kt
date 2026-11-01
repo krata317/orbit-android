@@ -12,6 +12,7 @@ import com.krata.orbit.data.local.entity.EventEntity
 import com.krata.orbit.data.local.entity.ExpenseEntity
 import com.krata.orbit.data.local.entity.HabitCompletionEntity
 import com.krata.orbit.data.local.entity.HabitEntity
+import com.krata.orbit.data.local.entity.HabitMilestoneEntity
 import com.krata.orbit.data.local.entity.TaskEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -116,6 +117,18 @@ interface HabitDao {
 
     @Query("UPDATE habits SET bestStreak = :value WHERE id = :id")
     suspend fun setBestStreak(id: Long, value: Int)
+
+    @Query("SELECT * FROM habit_milestones WHERE habitId = :habitId ORDER BY days ASC")
+    fun observeMilestones(habitId: Long): Flow<List<HabitMilestoneEntity>>
+
+    @Query("SELECT * FROM habit_milestones WHERE habitId = :habitId ORDER BY days ASC")
+    suspend fun milestonesFor(habitId: Long): List<HabitMilestoneEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMilestones(milestones: List<HabitMilestoneEntity>)
+
+    @Query("DELETE FROM habit_milestones WHERE habitId = :habitId")
+    suspend fun deleteMilestones(habitId: Long)
 }
 
 // ── Budget ────────────────────────────────────────────────────────────────────
@@ -135,8 +148,8 @@ interface BudgetDao {
     @Query("SELECT * FROM budget_categories ORDER BY sortOrder ASC, name COLLATE NOCASE ASC")
     fun observeCategories(): Flow<List<BudgetCategoryEntity>>
 
-    @Query("SELECT COUNT(*) FROM budget_categories")
-    suspend fun categoryCount(): Int
+    @Query("SELECT name FROM budget_categories")
+    suspend fun categoryNames(): List<String>
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertCategory(category: BudgetCategoryEntity): Long

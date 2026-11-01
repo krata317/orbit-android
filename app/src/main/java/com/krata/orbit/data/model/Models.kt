@@ -75,14 +75,38 @@ data class Habit(
     fun isCompletedOn(date: LocalDate): Boolean = date in completedDates
 }
 
-/** Streak thresholds surfaced as achievements in the habit detail sheet. */
-val HABIT_MILESTONES = listOf(1, 3, 5, 7, 10, 21, 30, 50, 75, 100, 200, 365)
+/**
+ * A milestone unlocked by a habit. [achievedOn] is the date the streak first reached [days]; the
+ * value is persisted so celebrations never repeat and the achievement date stays stable even if
+ * later edits shorten the streak.
+ */
+data class HabitMilestone(
+    val days: Int,
+    val achievedOn: LocalDate?
+) {
+    val isAchieved: Boolean get() = achievedOn != null
+}
+
+/** Emitted once, at the moment a streak crosses a milestone, so the UI can celebrate it. */
+data class MilestoneCelebration(
+    val habitId: Long,
+    val habitName: String,
+    val days: Int
+)
+
+/**
+ * Streak thresholds that unlock an achievement. Values are day counts and must stay unique: the
+ * achievement table is keyed by (habit, days).
+ */
+val HABIT_MILESTONES = listOf(1, 3, 5, 7, 10, 21, 30, 50, 69, 75, 100, 200, 365)
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Budget
 // ─────────────────────────────────────────────────────────────────────────────
 
-enum class CategoryIcon { FOOD, SHOPPING, BILLS, ENTERTAINMENT, TRANSPORT, HEALTH, EDUCATION, OTHER }
+enum class CategoryIcon {
+    FOOD, SHOPPING, CART, BILLS, ENTERTAINMENT, TRANSPORT, HEALTH, EDUCATION, OTHER
+}
 
 data class BudgetCategory(
     val id: Long = 0L,
@@ -128,6 +152,7 @@ const val DEFAULT_MONTHLY_BUDGET = 20_000.0
 val DEFAULT_CATEGORIES = listOf(
     BudgetCategory(0, "Food & Drinks", CategoryIcon.FOOD),
     BudgetCategory(0, "Groceries", CategoryIcon.SHOPPING),
+    BudgetCategory(0, "Shopping", CategoryIcon.CART),
     BudgetCategory(0, "Transport", CategoryIcon.TRANSPORT),
     BudgetCategory(0, "Bills & Utilities", CategoryIcon.BILLS),
     BudgetCategory(0, "Entertainment", CategoryIcon.ENTERTAINMENT),
@@ -141,6 +166,12 @@ val DEFAULT_CATEGORIES = listOf(
 // ─────────────────────────────────────────────────────────────────────────────
 
 enum class AppTheme { SYSTEM, DARK, LIGHT }
+
+/**
+ * The user-selectable accent. Each option ships an explicit colour for light and dark surfaces so
+ * contrast is predictable instead of being derived at runtime from a single value.
+ */
+enum class AccentColor { BLUE, INDIGO, VIOLET, TEAL, GREEN, AMBER, ROSE, SLATE }
 
 data class ReminderSettings(
     val taskRemindersEnabled: Boolean = false,

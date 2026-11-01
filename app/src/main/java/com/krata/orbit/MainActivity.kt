@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.krata.orbit.data.model.AccentColor
 import com.krata.orbit.data.model.AppTheme
 import com.krata.orbit.notifications.OrbitNotifications
 import com.krata.orbit.ui.navigation.OrbitAppNavigation
@@ -44,14 +45,15 @@ class MainActivity : ComponentActivity() {
         val startTab = intent?.getStringExtra(OrbitNotifications.EXTRA_TAB)
 
         setContent {
-            val theme by container.preferences.theme.collectAsStateWithLifecycle(AppTheme.SYSTEM)
+            val theme by container.preferences.theme.collectAsStateWithLifecycle(AppTheme.DARK)
+            val accent by container.preferences.accent.collectAsStateWithLifecycle(AccentColor.BLUE)
             val hasOnboarded by container.preferences.hasOnboarded.collectAsStateWithLifecycle(false)
             val username by container.preferences.username.collectAsStateWithLifecycle("")
 
             var splashFinished by rememberSaveable { mutableStateOf(false) }
             var permissionAsked by rememberSaveable { mutableStateOf(false) }
 
-            OrbitTheme(appTheme = theme) {
+            OrbitTheme(appTheme = theme, accent = accent) {
                 AppFlow(
                     container = container,
                     splashFinished = splashFinished,

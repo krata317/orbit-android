@@ -7,6 +7,7 @@ import com.krata.orbit.data.local.toModel
 import com.krata.orbit.data.model.BudgetCategory
 import com.krata.orbit.data.model.BudgetMonth
 import com.krata.orbit.data.model.CategoryIcon
+import com.krata.orbit.data.model.DEFAULT_CATEGORIES
 import com.krata.orbit.data.model.Expense
 import com.krata.orbit.data.model.Money
 import com.krata.orbit.data.model.DEFAULT_MONTHLY_BUDGET
@@ -114,12 +115,19 @@ class BudgetRepository(
         notifier.onDataChanged()
     }
 
-    /** Ensures the category list and the current month's budget row exist. Idempotent. */
+    /**
+     * Ensures the default categories and the current month's budget row exist. Idempotent, and it
+     * also adds any default category that is missing — that is how "Shopping" reaches installs that
+     * were seeded before it existed, without duplicating categories the user already has.
+     */
     suspend fun ensureDefaults() {
-        if (dao.categoryCount() == 0) {
+        val existingNames = dao.categoryNames().mapTo(mutableSetOf()) { it.trim().lowercase() }
+        val missing = DEFAULT_CATEGORIES.filterNot { it.name.trim().lowercase() in existingNames }
+        if (missing.isNotEmpty()) {
+            val startOrder = dao.nextCategorySortOrder()
             dao.insertCategories(
-                com.krata.orbit.data.model.DEFAULT_CATEGORIES.mapIndexed { index, category ->
-                    category.copy(sortOrder = index).toEntity()
+                missing.mapIndexed { index, category ->
+                    category.copy(sortOrder = startOrder + index).toEntity()
                 }
             )
         }

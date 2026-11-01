@@ -5,12 +5,16 @@ import androidx.lifecycle.viewModelScope
 import com.krata.orbit.AppContainer
 import com.krata.orbit.data.model.Event
 import com.krata.orbit.data.model.Habit
+import com.krata.orbit.data.model.MilestoneCelebration
 import com.krata.orbit.data.model.Money
 import com.krata.orbit.data.model.Task
 import com.krata.orbit.domain.HabitSchedule
 import com.krata.orbit.util.todayFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -44,6 +48,10 @@ data class HabitCardState(
 )
 
 class HomeViewModel(private val container: AppContainer) : ViewModel() {
+
+    /** Milestones unlocked from the dashboard are celebrated the same way as on the Habits tab. */
+    private val _celebrations = MutableSharedFlow<MilestoneCelebration>(extraBufferCapacity = 1)
+    val celebrations: SharedFlow<MilestoneCelebration> = _celebrations.asSharedFlow()
 
     private val tasks = container.taskRepository.observeTasks()
     private val habits = container.habitRepository.observeHabits()
@@ -122,7 +130,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun toggleHabit(habit: Habit, today: LocalDate) = viewModelScope.launch {
-        container.habitRepository.toggle(habit, today)
+        container.habitRepository.toggle(habit, today)?.let { _celebrations.emit(it) }
     }
 
     fun addEvent(event: Event) = viewModelScope.launch {

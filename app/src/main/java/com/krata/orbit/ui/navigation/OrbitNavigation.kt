@@ -46,20 +46,34 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.krata.orbit.AppContainer
 import com.krata.orbit.ui.budget.BudgetScreen
 import com.krata.orbit.ui.events.EventsScreen
+import com.krata.orbit.ui.habits.HabitMilestonesScreen
 import com.krata.orbit.ui.habits.HabitsScreen
 import com.krata.orbit.ui.home.HomeScreen
+import com.krata.orbit.ui.profile.PrivacyPolicyScreen
 import com.krata.orbit.ui.profile.ProfileScreen
 import com.krata.orbit.data.model.AppTheme
 
+/**
+ * Height the floating bar occupies above the system navigation bar: 24dp outer padding + 16dp
+ * container padding + a 46dp item. Used to keep both scrolling content and snackbars clear of it.
+ */
+val NavigationBarClearance = 86.dp
+
 /** Bottom padding every scrolling tab must reserve so content clears the floating navigation bar. */
-val NavigationBarContentPadding = 108.dp
+val NavigationBarContentPadding = NavigationBarClearance + 22.dp
+
+/** Full-screen destinations that are pushed on top of a tab and hide the navigation bar. */
+const val PRIVACY_ROUTE = "privacy"
+const val HABIT_MILESTONES_ROUTE = "habit_milestones"
 
 enum class OrbitTab(
     val route: String,
@@ -110,24 +124,48 @@ fun OrbitAppNavigation(
                 EventsScreen(container = container)
             }
             composable(OrbitTab.Habits.route) {
-                HabitsScreen(container = container)
+                HabitsScreen(
+                    container = container,
+                    onOpenMilestones = { habitId ->
+                        navController.navigate("$HABIT_MILESTONES_ROUTE/$habitId")
+                    }
+                )
             }
             composable(OrbitTab.Budget.route) {
                 BudgetScreen(container = container)
             }
             composable(OrbitTab.Profile.route) {
-                ProfileScreen(container = container)
+                ProfileScreen(
+                    container = container,
+                    onOpenPrivacy = { navController.navigate(PRIVACY_ROUTE) }
+                )
+            }
+            composable(PRIVACY_ROUTE) {
+                PrivacyPolicyScreen(onBack = { navController.popBackStack() })
+            }
+            composable(
+                route = "$HABIT_MILESTONES_ROUTE/{habitId}",
+                arguments = listOf(navArgument("habitId") { type = NavType.LongType })
+            ) { entry ->
+                HabitMilestonesScreen(
+                    container = container,
+                    habitId = entry.arguments?.getLong("habitId") ?: 0L,
+                    onBack = { navController.popBackStack() }
+                )
             }
         }
 
-        OrbitNavigationBar(
-            currentRoute = currentRoute,
-            onSelect = { tab -> navController.navigateToTab(tab) },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        )
+        val onTabRoute = currentRoute == null || currentRoute in OrbitTab.entries.map { it.route }
+        if (onTabRoute) {
+            OrbitNavigationBar(
+                currentRoute = currentRoute,
+                onSelect = { tab -> navController.navigateToTab(tab) },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            )
+        }
     }
 }
 

@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.krata.orbit.data.model.AccentColor
 import com.krata.orbit.data.model.AppTheme
 import com.krata.orbit.data.model.ReminderSettings
 import kotlinx.coroutines.flow.Flow
@@ -42,6 +43,11 @@ class PreferencesRepository(context: Context) {
         }
     }
 
+    /** Defaults to blue, which is the documented first-run accent. */
+    val accent: Flow<AccentColor> = safeData.map { prefs ->
+        AccentColor.entries.firstOrNull { it.name == prefs[Keys.ACCENT] } ?: AccentColor.BLUE
+    }
+
     val reminders: Flow<ReminderSettings> = safeData.map { prefs ->
         ReminderSettings(
             taskRemindersEnabled = prefs[Keys.TASK_REMINDERS] ?: false,
@@ -67,6 +73,10 @@ class PreferencesRepository(context: Context) {
         dataStore.edit { it[Keys.THEME] = theme.name }
     }
 
+    suspend fun setAccent(accent: AccentColor) {
+        dataStore.edit { it[Keys.ACCENT] = accent.name }
+    }
+
     suspend fun setReminders(settings: ReminderSettings) {
         dataStore.edit { prefs ->
             prefs[Keys.TASK_REMINDERS] = settings.taskRemindersEnabled
@@ -86,6 +96,7 @@ class PreferencesRepository(context: Context) {
         val USERNAME = stringPreferencesKey("username")
         val ONBOARDED = booleanPreferencesKey("onboarded")
         val THEME = stringPreferencesKey("theme")
+        val ACCENT = stringPreferencesKey("accent")
         val TASK_REMINDERS = booleanPreferencesKey("task_reminders_enabled")
         val TASK_HOUR = intPreferencesKey("task_reminder_hour")
         val TASK_MINUTE = intPreferencesKey("task_reminder_minute")

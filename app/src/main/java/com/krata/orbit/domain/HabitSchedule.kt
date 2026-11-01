@@ -108,6 +108,26 @@ object HabitSchedule {
         return best
     }
 
+    /**
+     * For each milestone in [milestones] that the habit has ever reached, the date the streak first
+     * hit that number. Walking the history once keeps this consistent with [bestStreak]: a milestone
+     * exists exactly when some run reached it.
+     */
+    fun milestoneDates(habit: Habit, milestones: List<Int>): Map<Int, LocalDate> {
+        val completed = habit.completedDates.filter { isScheduled(habit, it) }.sorted()
+        if (completed.isEmpty()) return emptyMap()
+
+        val reached = LinkedHashMap<Int, LocalDate>()
+        var run = 0
+        var previous: LocalDate? = null
+        for (date in completed) {
+            run = if (previous != null && previousScheduled(habit, date) == previous) run + 1 else 1
+            milestones.firstOrNull { it == run }?.let { reached.putIfAbsent(it, date) }
+            previous = date
+        }
+        return reached
+    }
+
     fun describe(habit: Habit): String = when (habit.frequency) {
         HabitFrequency.DAILY -> "Every day"
         HabitFrequency.WEEKLY -> {

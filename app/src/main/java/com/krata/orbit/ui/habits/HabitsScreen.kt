@@ -23,11 +23,13 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.krata.orbit.AppContainer
 import com.krata.orbit.data.model.HABIT_MILESTONES
 import com.krata.orbit.data.model.Habit
+import com.krata.orbit.data.model.MilestoneCelebration
 import com.krata.orbit.domain.HabitSchedule
 import com.krata.orbit.ui.components.CircularCheck
 import com.krata.orbit.ui.components.ConfirmDialog
@@ -68,7 +71,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
-fun HabitsScreen(container: AppContainer) {
+fun HabitsScreen(container: AppContainer, onOpenMilestones: (Long) -> Unit) {
     val viewModel: HabitsViewModel = viewModel { HabitsViewModel(container) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -79,6 +82,11 @@ fun HabitsScreen(container: AppContainer) {
     var editing by remember { mutableStateOf<Habit?>(null) }
     var detail by remember { mutableStateOf<Habit?>(null) }
     var deleting by remember { mutableStateOf<Habit?>(null) }
+    var celebration by remember { mutableStateOf<MilestoneCelebration?>(null) }
+
+    LaunchedEffect(viewModel) {
+        viewModel.celebrations.collect { celebration = it }
+    }
 
     OrbitScaffold(snackbarHostState = snackbarHostState) { _ ->
         LazyColumn(
@@ -88,7 +96,7 @@ fun HabitsScreen(container: AppContainer) {
             item {
                 ScreenHeader(
                     title = "Habits",
-                    subtitle = if (state.habits.isEmpty()) "Build your first routine"
+                    subtitle = if (state.habits.isEmpty()) null
                     else "${state.doneToday} of ${state.scheduledToday} done today",
                     trailing = {
                         OrbitIconButton(
@@ -123,7 +131,7 @@ fun HabitsScreen(container: AppContainer) {
                     EmptyState(
                         icon = Icons.Outlined.SelfImprovement,
                         title = "No habits yet",
-                        message = "Habits track streaks over time and can repeat daily, weekly or monthly.",
+                        message = "Add a habit to start tracking streaks.",
                         actionLabel = "Add habit",
                         onAction = { showCreate = true }
                     )
@@ -177,7 +185,8 @@ fun HabitsScreen(container: AppContainer) {
             row = row,
             onDismiss = { detail = null },
             onEdit = { detail = null; editing = habit },
-            onDelete = { detail = null; deleting = habit }
+            onDelete = { detail = null; deleting = habit },
+            onOpenMilestones = { detail = null; onOpenMilestones(habit.id) }
         )
     }
 
@@ -194,6 +203,11 @@ fun HabitsScreen(container: AppContainer) {
             onDismiss = { deleting = null }
         )
     }
+
+    MilestoneCelebrationOverlay(
+        celebration = celebration,
+        onDismiss = { celebration = null }
+    )
 }
 
 // --- Building blocks ---
@@ -329,21 +343,23 @@ private fun HabitDetailSheet(
     row: HabitRowState?,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onOpenMilestones: () -> Unit
 ) {
     val palette = MaterialTheme.orbitPalette
     val streak = row?.streak ?: 0
     val best = row?.bestStreak ?: habit.bestStreak
     val consistency = row?.consistency ?: 0f
+    val unlocked = HABIT_MILESTONES.count { best >= it }
 
     OrbitBottomSheet(
         title = habit.name,
         subtitle = HabitSchedule.describe(habit),
         onDismiss = onDismiss,
-        primaryActionLabel = "Edit habit",
-        onPrimaryAction = onEdit,
-        secondaryActionLabel = "Close",
-        onSecondaryAction = onDismiss
+        primaryActionLabel = "Milestones",
+        onPrimaryAction = onOpenMilestones,
+        secondaryActionLabel = "Edit",
+        onSecondaryAction = onEdit
     ) {
         OrbitCard {
             Column(
@@ -360,24 +376,19 @@ private fun HabitDetailSheet(
             }
         }
 
-        Text(
-            text = "Milestones",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        androidx.compose.foundation.layout.FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            HABIT_MILESTONES.forEach { milestone ->
-                val unlocked = best >= milestone
-                Tag(
-                    text = "$milestone days",
-                    container = if (unlocked) palette.warning.copy(alpha = 0.18f)
-                    else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    content = if (unlocked) palette.warning else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Rounded.EmojiEvents,
+                contentDescription = null,
+                tint = palette.warning,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "$unlocked of ${HABIT_MILESTONES.size} milestones unlocked",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
 
         Spacer(Modifier.height(4.dp))
