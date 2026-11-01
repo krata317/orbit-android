@@ -1,12 +1,20 @@
 package com.krata.orbit.ui.sheets
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.krata.orbit.data.model.BudgetCategory
 import com.krata.orbit.data.model.Event
 import com.krata.orbit.data.model.Expense
 import com.krata.orbit.data.model.Habit
 import com.krata.orbit.data.model.Task
 import com.krata.orbit.ui.components.OrbitBottomSheet
+import com.krata.orbit.ui.components.OrbitOutlinedButton
 import com.krata.orbit.ui.forms.EventFormFields
 import com.krata.orbit.ui.forms.ExpenseFormFields
 import com.krata.orbit.ui.forms.HabitFormFields
@@ -25,7 +33,8 @@ import com.krata.orbit.ui.forms.rememberTaskFormState
 fun TaskSheet(
     existing: Task?,
     onDismiss: () -> Unit,
-    onSubmit: (Task) -> Unit
+    onSubmit: (Task) -> Unit,
+    onDelete: (() -> Unit)? = null
 ) {
     val state = rememberTaskFormState(existing)
     OrbitBottomSheet(
@@ -38,6 +47,16 @@ fun TaskSheet(
         onSecondaryAction = onDismiss
     ) {
         TaskFormFields(state)
+        if (onDelete != null) {
+            Spacer(Modifier.height(8.dp))
+            OrbitOutlinedButton(
+                text = "Delete task",
+                onClick = onDelete,
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Outlined.Delete,
+                destructive = true
+            )
+        }
     }
 }
 

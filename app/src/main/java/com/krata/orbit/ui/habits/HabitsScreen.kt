@@ -61,6 +61,9 @@ import com.krata.orbit.ui.components.OrbitOutlinedButton
 import com.krata.orbit.ui.components.OrbitScaffold
 import com.krata.orbit.ui.components.ProgressBar
 import com.krata.orbit.ui.components.ScreenHeader
+import com.krata.orbit.ui.components.SelectModeButton
+import com.krata.orbit.ui.components.SelectionIndicator
+import com.krata.orbit.ui.components.SelectionTopBar
 import com.krata.orbit.ui.components.Tag
 import com.krata.orbit.ui.components.asPercentLabel
 import com.krata.orbit.ui.navigation.NavigationBarContentPadding
@@ -83,6 +86,9 @@ fun HabitsScreen(container: AppContainer, onOpenMilestones: (Long) -> Unit) {
     var detail by remember { mutableStateOf<Habit?>(null) }
     var deleting by remember { mutableStateOf<Habit?>(null) }
     var celebration by remember { mutableStateOf<MilestoneCelebration?>(null) }
+    var selecting by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var confirmBulkDelete by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel) {
         viewModel.celebrations.collect { celebration = it }
@@ -94,21 +100,41 @@ fun HabitsScreen(container: AppContainer, onOpenMilestones: (Long) -> Unit) {
             contentPadding = PaddingValues(bottom = NavigationBarContentPadding)
         ) {
             item {
-                ScreenHeader(
-                    title = "Habits",
-                    subtitle = if (state.habits.isEmpty()) null
-                    else "${state.doneToday} of ${state.scheduledToday} done today",
-                    trailing = {
-                        OrbitIconButton(
-                            icon = Icons.Outlined.Add,
-                            contentDescription = "Add habit",
-                            onClick = { showCreate = true }
-                        )
-                    }
-                )
+                if (selecting) {
+                    SelectionTopBar(
+                        selectedCount = selectedIds.size,
+                        totalCount = state.habits.size,
+                        allSelected = state.habits.isNotEmpty() && selectedIds.size == state.habits.size,
+                        onClose = {
+                            selecting = false
+                            selectedIds = emptySet()
+                        },
+                        onToggleSelectAll = {
+                            val all = state.habits.map { it.habit.id }.toSet()
+                            selectedIds = if (selectedIds.size == all.size) emptySet() else all
+                        },
+                        onDelete = { confirmBulkDelete = true }
+                    )
+                } else {
+                    ScreenHeader(
+                        title = "Habits",
+                        subtitle = if (state.habits.isEmpty()) null
+                        else "${state.doneToday} of ${state.scheduledToday} done today",
+                        trailing = {
+                            if (state.habits.isNotEmpty()) {
+                                SelectModeButton(onClick = { selecting = true })
+                            }
+                            OrbitIconButton(
+                                icon = Icons.Outlined.Add,
+                                contentDescription = "Add habit",
+                                onClick = { showCreate = true }
+                            )
+                        }
+                    )
+                }
             }
 
-            if (state.habits.isNotEmpty()) {
+            if (!selecting && state.habits.isNotEmpty()) {
                 item {
                     Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
                         ProgressBar(
@@ -139,13 +165,27 @@ fun HabitsScreen(container: AppContainer, onOpenMilestones: (Long) -> Unit) {
             } else {
                 items(state.habits, key = { "habit-${it.habit.id}" }) { row ->
                     Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp)) {
-                        HabitCard(
-                            row = row,
-                            today = state.today,
-                            onToggleToday = { viewModel.toggle(row.habit, state.today) },
-                            onToggleDate = { date -> viewModel.toggle(row.habit, date) },
-                            onClick = { detail = row.habit }
-                        )
+                        if (selecting) {
+                            SelectableHabitRow(
+                                row = row,
+                                selected = row.habit.id in selectedIds,
+                                onToggle = {
+                                    selectedIds = if (row.habit.id in selectedIds) {
+                                        selectedIds - row.habit.id
+                                    } else {
+                                        selectedIds + row.habit.id
+                                    }
+                                }
+                            )
+                        } else {
+                            HabitCard(
+                                row = row,
+                                today = state.today,
+                                onToggleToday = { viewModel.toggle(row.habit, state.today) },
+                                onToggleDate = { date -> viewModel.toggle(row.habit, date) },
+                                onClick = { detail = row.habit }
+                            )
+                        }
                     }
                 }
             }
@@ -208,9 +248,65 @@ fun HabitsScreen(container: AppContainer, onOpenMilestones: (Long) -> Unit) {
         celebration = celebration,
         onDismiss = { celebration = null }
     )
+
+    if (confirmBulkDelete) {
+        val count = selectedIds.size
+        ConfirmDialog(
+            title = if (count == 1) "Delete 1 habit?" else "Delete $count habits?",
+            message = "The selected habits, their check-in history and milestone records will be permanently removed.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                confirmBulkDelete = false
+                val ids = selectedIds
+                selectedIds = emptySet()
+                selecting = false
+                viewModel.deleteHabits(ids) { removed ->
+                    scope.launch {
+                        snackbarHostState.showSnackbar(
+                            if (removed == 1) "1 habit deleted" else "$removed habits deleted"
+                        )
+                    }
+                }
+            },
+            onDismiss = { confirmBulkDelete = false }
+        )
+    }
 }
 
 // --- Building blocks ---
+
+@Composable
+private fun SelectableHabitRow(
+    row: HabitRowState,
+    selected: Boolean,
+    onToggle: () -> Unit
+) {
+    OrbitCard(onClick = onToggle) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SelectionIndicator(selected = selected)
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = row.habit.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (row.streak > 0) "${row.streak} day streak" else HabitSchedule.describe(row.habit),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun HabitCard(

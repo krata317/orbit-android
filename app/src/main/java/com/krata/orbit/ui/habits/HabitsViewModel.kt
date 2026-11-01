@@ -88,4 +88,8 @@ class HabitsViewModel(private val container: AppContainer) : ViewModel() {
     fun delete(habit: Habit) = viewModelScope.launch {
         container.habitRepository.delete(habit)
     }
+
+    fun deleteHabits(ids: Collection<Long>, onResult: (Int) -> Unit = {}) = viewModelScope.launch {
+        onResult(container.habitRepository.deleteMany(ids))
+    }
 }

@@ -53,6 +53,7 @@ import com.krata.orbit.data.model.MilestoneCelebration
 import com.krata.orbit.data.model.Task
 import com.krata.orbit.integrations.CalendarIntegration
 import com.krata.orbit.ui.components.CircularCheck
+import com.krata.orbit.ui.components.ConfirmDialog
 import com.krata.orbit.ui.components.EmptyState
 import com.krata.orbit.ui.components.OrbitCard
 import com.krata.orbit.ui.components.OrbitIconButton
@@ -61,6 +62,9 @@ import com.krata.orbit.ui.components.ProgressBar
 import com.krata.orbit.ui.components.ProgressRing
 import com.krata.orbit.ui.components.ScreenHeader
 import com.krata.orbit.ui.components.SectionLabel
+import com.krata.orbit.ui.components.SelectModeButton
+import com.krata.orbit.ui.components.SelectionIndicator
+import com.krata.orbit.ui.components.SelectionTopBar
 import com.krata.orbit.ui.components.Tag
 import com.krata.orbit.ui.components.asPercentLabel
 import com.krata.orbit.ui.navigation.NavigationBarContentPadding
@@ -102,9 +106,17 @@ fun HomeScreen(
     var sheet by remember { mutableStateOf<HomeSheet?>(null) }
     var showCompleted by remember { mutableStateOf(false) }
     var celebration by remember { mutableStateOf<MilestoneCelebration?>(null) }
+    var selecting by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var confirmBulkDelete by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<Task?>(null) }
 
     LaunchedEffect(viewModel) {
         viewModel.celebrations.collect { celebration = it }
+    }
+
+    val allTaskIds = remember(state.openTasks, state.completedToday) {
+        (state.openTasks + state.completedToday).map { it.id }.toSet()
     }
 
     OrbitScaffold(snackbarHostState = snackbarHostState) { _ ->
@@ -113,52 +125,75 @@ fun HomeScreen(
             contentPadding = PaddingValues(bottom = NavigationBarContentPadding)
         ) {
             item {
-                ScreenHeader(
-                    title = greeting(username),
-                    subtitle = "${state.today.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }}, " +
-                        state.today.formatDayMonth()
-                )
-            }
-
-            item {
-                Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-                    TodayCard(state = state)
+                if (selecting) {
+                    SelectionTopBar(
+                        selectedCount = selectedIds.size,
+                        totalCount = allTaskIds.size,
+                        allSelected = allTaskIds.isNotEmpty() && selectedIds.size == allTaskIds.size,
+                        onClose = {
+                            selecting = false
+                            selectedIds = emptySet()
+                        },
+                        onToggleSelectAll = {
+                            selectedIds = if (selectedIds.size == allTaskIds.size) emptySet() else allTaskIds
+                        },
+                        onDelete = { confirmBulkDelete = true }
+                    )
+                } else {
+                    ScreenHeader(
+                        title = greeting(username),
+                        subtitle = "${state.today.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }}, " +
+                            state.today.formatDayMonth()
+                    )
                 }
             }
 
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    QuickAction(Icons.Outlined.TaskAlt, "Task", { sheet = HomeSheet.NewTask }, Modifier.weight(1f))
-                    QuickAction(Icons.Outlined.LocalFireDepartment, "Habit", { sheet = HomeSheet.NewHabit }, Modifier.weight(1f))
-                    QuickAction(Icons.Outlined.Event, "Event", { sheet = HomeSheet.NewEvent }, Modifier.weight(1f))
-                    QuickAction(Icons.Outlined.Payments, "Expense", { sheet = HomeSheet.NewExpense }, Modifier.weight(1f))
+            if (!selecting) {
+                item {
+                    Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                        TodayCard(state = state)
+                    }
+                }
+
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        QuickAction(Icons.Outlined.TaskAlt, "Task", { sheet = HomeSheet.NewTask }, Modifier.weight(1f))
+                        QuickAction(Icons.Outlined.LocalFireDepartment, "Habit", { sheet = HomeSheet.NewHabit }, Modifier.weight(1f))
+                        QuickAction(Icons.Outlined.Event, "Event", { sheet = HomeSheet.NewEvent }, Modifier.weight(1f))
+                        QuickAction(Icons.Outlined.Payments, "Expense", { sheet = HomeSheet.NewExpense }, Modifier.weight(1f))
+                    }
                 }
             }
 
             // ── Tasks ─────────────────────────────────────────────────────────
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 20.dp, end = 12.dp, top = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "TASKS",
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OrbitIconButton(
-                        icon = Icons.Outlined.Add,
-                        contentDescription = "Add task",
-                        onClick = { sheet = HomeSheet.NewTask }
-                    )
+            if (!selecting) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 20.dp, end = 12.dp, top = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "TASKS",
+                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (state.totalTasks > 0) {
+                            SelectModeButton(onClick = { selecting = true })
+                        }
+                        OrbitIconButton(
+                            icon = Icons.Outlined.Add,
+                            contentDescription = "Add task",
+                            onClick = { sheet = HomeSheet.NewTask }
+                        )
+                    }
                 }
             }
 
@@ -175,50 +210,76 @@ fun HomeScreen(
             } else {
                 items(state.openTasks, key = { "open-${it.id}" }) { task ->
                     Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-                        TaskRow(
-                            task = task,
-                            today = state.today,
-                            onToggle = { viewModel.toggleTask(task) },
-                            onClick = { sheet = HomeSheet.EditTask(task) }
-                        )
+                        if (selecting) {
+                            SelectableTaskRow(
+                                task = task,
+                                today = state.today,
+                                selected = task.id in selectedIds,
+                                onToggle = {
+                                    selectedIds = if (task.id in selectedIds) selectedIds - task.id
+                                    else selectedIds + task.id
+                                }
+                            )
+                        } else {
+                            TaskRow(
+                                task = task,
+                                today = state.today,
+                                onToggle = { viewModel.toggleTask(task) },
+                                onClick = { sheet = HomeSheet.EditTask(task) }
+                            )
+                        }
                     }
                 }
 
                 if (state.completedToday.isNotEmpty()) {
-                    item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 6.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable { showCompleted = !showCompleted }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Completed today (${state.completedToday.size})",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Icon(
-                                imageVector = if (showCompleted) Icons.Outlined.ExpandLess
-                                else Icons.Outlined.ExpandMore,
-                                contentDescription = if (showCompleted) "Hide completed" else "Show completed",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
+                    if (!selecting) {
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp, vertical = 6.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { showCompleted = !showCompleted }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Completed today (${state.completedToday.size})",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(
+                                    imageVector = if (showCompleted) Icons.Outlined.ExpandLess
+                                    else Icons.Outlined.ExpandMore,
+                                    contentDescription = if (showCompleted) "Hide completed" else "Show completed",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
-                    if (showCompleted) {
+                    if (showCompleted || selecting) {
                         items(state.completedToday, key = { "done-${it.id}" }) { task ->
                             Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-                                TaskRow(
-                                    task = task,
-                                    today = state.today,
-                                    onToggle = { viewModel.toggleTask(task) },
-                                    onClick = { sheet = HomeSheet.EditTask(task) }
-                                )
+                                if (selecting) {
+                                    SelectableTaskRow(
+                                        task = task,
+                                        today = state.today,
+                                        selected = task.id in selectedIds,
+                                        onToggle = {
+                                            selectedIds = if (task.id in selectedIds) selectedIds - task.id
+                                            else selectedIds + task.id
+                                        }
+                                    )
+                                } else {
+                                    TaskRow(
+                                        task = task,
+                                        today = state.today,
+                                        onToggle = { viewModel.toggleTask(task) },
+                                        onClick = { sheet = HomeSheet.EditTask(task) }
+                                    )
+                                }
                             }
                         }
                     }
@@ -226,7 +287,7 @@ fun HomeScreen(
             }
 
             // ── Habits ────────────────────────────────────────────────────────
-            if (state.habitsToday.isNotEmpty()) {
+            if (!selecting && state.habitsToday.isNotEmpty()) {
                 item { SectionLabel("Habits today") }
                 item {
                     OrbitCard(modifier = Modifier.padding(horizontal = 20.dp)) {
@@ -265,7 +326,7 @@ fun HomeScreen(
             }
 
             // ── Events ────────────────────────────────────────────────────────
-            if (state.upcomingEvents.isNotEmpty()) {
+            if (!selecting && state.upcomingEvents.isNotEmpty()) {
                 item { SectionLabel("Coming up") }
                 items(state.upcomingEvents, key = { "event-${it.id}" }) { event ->
                     Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
@@ -289,34 +350,36 @@ fun HomeScreen(
             }
 
             // ── Budget ────────────────────────────────────────────────────────
-            item { SectionLabel("This month") }
-            item {
-                OrbitCard(
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                    onClick = { onOpenTab(OrbitTab.Budget) }
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "Spent",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                text = "${MoneyFormat.format(state.monthSpent)} of ${MoneyFormat.format(state.monthBudget)}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface
+            if (!selecting) {
+                item { SectionLabel("This month") }
+                item {
+                    OrbitCard(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        onClick = { onOpenTab(OrbitTab.Budget) }
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "Spent",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = "${MoneyFormat.format(state.monthSpent)} of ${MoneyFormat.format(state.monthBudget)}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            val progress = if (state.monthBudget.minor <= 0) 0f
+                            else (state.monthSpent.major / state.monthBudget.major).toFloat().coerceIn(0f, 1f)
+                            ProgressBar(
+                                progress = progress,
+                                color = if (state.monthSpent > state.monthBudget) palette.danger
+                                else MaterialTheme.colorScheme.primary
                             )
                         }
-                        Spacer(Modifier.height(10.dp))
-                        val progress = if (state.monthBudget.minor <= 0) 0f
-                        else (state.monthSpent.major / state.monthBudget.major).toFloat().coerceIn(0f, 1f)
-                        ProgressBar(
-                            progress = progress,
-                            color = if (state.monthSpent > state.monthBudget) palette.danger
-                            else MaterialTheme.colorScheme.primary
-                        )
                     }
                 }
             }
@@ -342,6 +405,10 @@ fun HomeScreen(
                 viewModel.updateTask(task)
                 sheet = null
                 scope.launch { snackbarHostState.showSnackbar("Task updated") }
+            },
+            onDelete = {
+                pendingDelete = current.task
+                sheet = null
             }
         )
         HomeSheet.NewHabit -> HabitSheet(
@@ -379,6 +446,43 @@ fun HomeScreen(
         celebration = celebration,
         onDismiss = { celebration = null }
     )
+
+    pendingDelete?.let { task ->
+        ConfirmDialog(
+            title = "Delete task?",
+            message = "\"${task.title}\" will be permanently removed.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                pendingDelete = null
+                viewModel.deleteTask(task)
+                scope.launch { snackbarHostState.showSnackbar("Task deleted") }
+            },
+            onDismiss = { pendingDelete = null }
+        )
+    }
+
+    if (confirmBulkDelete) {
+        val count = selectedIds.size
+        ConfirmDialog(
+            title = if (count == 1) "Delete 1 task?" else "Delete $count tasks?",
+            message = "The selected tasks will be permanently removed.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                confirmBulkDelete = false
+                val ids = selectedIds
+                selectedIds = emptySet()
+                selecting = false
+                viewModel.deleteTasks(ids) { removed ->
+                    scope.launch {
+                        snackbarHostState.showSnackbar(
+                            if (removed == 1) "1 task deleted" else "$removed tasks deleted"
+                        )
+                    }
+                }
+            },
+            onDismiss = { confirmBulkDelete = false }
+        )
+    }
 }
 
 // ── Building blocks ───────────────────────────────────────────────────────────
@@ -512,6 +616,52 @@ private fun TaskRow(
             }
             if (task.isUrgent && !task.isCompleted) {
                 Tag(text = "Urgent", container = palette.urgentSurface, content = palette.danger)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectableTaskRow(
+    task: Task,
+    today: LocalDate,
+    selected: Boolean,
+    onToggle: () -> Unit
+) {
+    val palette = MaterialTheme.orbitPalette
+    OrbitCard(onClick = onToggle) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SelectionIndicator(selected = selected)
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = task.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val subtitle = when {
+                    task.isOverdue(today) -> "Overdue · ${task.dueDate?.formatRelative(today)}"
+                    task.isUrgent -> "Urgent"
+                    task.notes.isNotBlank() -> task.notes
+                    else -> null
+                }
+                if (subtitle != null) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (task.isOverdue(today)) palette.danger
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

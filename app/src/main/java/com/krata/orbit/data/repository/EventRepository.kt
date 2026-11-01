@@ -82,4 +82,15 @@ class EventRepository(
         dao.delete(event.toEntity())
         notifier.onDataChanged()
     }
+
+    /**
+     * Bulk deletion. Reminder alarms for the removed events are cancelled automatically: the
+     * coordinator reconciles its scheduled set against the live event list on every emission.
+     */
+    suspend fun deleteMany(ids: Collection<Long>): Int {
+        if (ids.isEmpty()) return 0
+        val removed = dao.deleteByIds(ids.toList())
+        if (removed > 0) notifier.onDataChanged()
+        return removed
+    }
 }

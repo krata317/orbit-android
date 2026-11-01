@@ -46,6 +46,9 @@ interface TaskDao {
     @Delete
     suspend fun delete(task: TaskEntity)
 
+    @Query("DELETE FROM tasks WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>): Int
+
     @Query("DELETE FROM tasks WHERE isCompleted = 1")
     suspend fun deleteCompleted(): Int
 
@@ -79,6 +82,9 @@ interface EventDao {
     @Delete
     suspend fun delete(event: EventEntity)
 
+    @Query("DELETE FROM events WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>): Int
+
     @Query("UPDATE events SET occurrenceMillis = :occurrenceMillis, isCompleted = 0 WHERE id = :id")
     suspend fun advance(id: Long, occurrenceMillis: Long)
 }
@@ -108,6 +114,9 @@ interface HabitDao {
 
     @Delete
     suspend fun delete(habit: HabitEntity)
+
+    @Query("DELETE FROM habits WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>): Int
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertCompletion(completion: HabitCompletionEntity)

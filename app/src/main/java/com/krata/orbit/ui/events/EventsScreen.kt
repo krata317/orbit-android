@@ -56,6 +56,9 @@ import com.krata.orbit.ui.components.OrbitOutlinedButton
 import com.krata.orbit.ui.components.OrbitScaffold
 import com.krata.orbit.ui.components.OptionChip
 import com.krata.orbit.ui.components.ScreenHeader
+import com.krata.orbit.ui.components.SelectModeButton
+import com.krata.orbit.ui.components.SelectionIndicator
+import com.krata.orbit.ui.components.SelectionTopBar
 import com.krata.orbit.ui.components.Tag
 import com.krata.orbit.ui.navigation.NavigationBarContentPadding
 import com.krata.orbit.ui.sheets.EventSheet
@@ -79,6 +82,9 @@ fun EventsScreen(container: AppContainer) {
     var showCreate by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<Event?>(null) }
     var deleting by remember { mutableStateOf<Event?>(null) }
+    var selecting by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var confirmBulkDelete by remember { mutableStateOf(false) }
 
     fun addToCalendar(event: Event) {
         when (val result = CalendarIntegration.addToCalendar(context, event)) {
@@ -97,38 +103,60 @@ fun EventsScreen(container: AppContainer) {
             contentPadding = PaddingValues(bottom = NavigationBarContentPadding)
         ) {
             item {
-                ScreenHeader(
-                    title = "Events",
-                    subtitle = when {
-                        state.totalUpcoming == 0 -> "Nothing scheduled"
-                        state.totalUpcoming == 1 -> "1 upcoming"
-                        else -> "${state.totalUpcoming} upcoming"
-                    },
-                    trailing = {
-                        OrbitIconButton(
-                            icon = Icons.Outlined.Add,
-                            contentDescription = "Add event",
-                            onClick = { showCreate = true }
-                        )
-                    }
-                )
+                if (selecting) {
+                    SelectionTopBar(
+                        selectedCount = selectedIds.size,
+                        totalCount = state.visible.size,
+                        allSelected = state.visible.isNotEmpty() && selectedIds.size == state.visible.size,
+                        onClose = {
+                            selecting = false
+                            selectedIds = emptySet()
+                        },
+                        onToggleSelectAll = {
+                            val all = state.visible.map { it.id }.toSet()
+                            selectedIds = if (selectedIds.size == all.size) emptySet() else all
+                        },
+                        onDelete = { confirmBulkDelete = true }
+                    )
+                } else {
+                    ScreenHeader(
+                        title = "Events",
+                        subtitle = when {
+                            state.totalUpcoming == 0 -> "Nothing scheduled"
+                            state.totalUpcoming == 1 -> "1 upcoming"
+                            else -> "${state.totalUpcoming} upcoming"
+                        },
+                        trailing = {
+                            if (state.visible.isNotEmpty()) {
+                                SelectModeButton(onClick = { selecting = true })
+                            }
+                            OrbitIconButton(
+                                icon = Icons.Outlined.Add,
+                                contentDescription = "Add event",
+                                onClick = { showCreate = true }
+                            )
+                        }
+                    )
+                }
             }
 
-            item {
-                Row(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OptionChip(
-                        label = "Upcoming",
-                        selected = state.filter == EventFilter.UPCOMING,
-                        onClick = { viewModel.setFilter(EventFilter.UPCOMING) }
-                    )
-                    OptionChip(
-                        label = "Past",
-                        selected = state.filter == EventFilter.PAST,
-                        onClick = { viewModel.setFilter(EventFilter.PAST) }
-                    )
+            if (!selecting) {
+                item {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OptionChip(
+                            label = "Upcoming",
+                            selected = state.filter == EventFilter.UPCOMING,
+                            onClick = { viewModel.setFilter(EventFilter.UPCOMING) }
+                        )
+                        OptionChip(
+                            label = "Past",
+                            selected = state.filter == EventFilter.PAST,
+                            onClick = { viewModel.setFilter(EventFilter.PAST) }
+                        )
+                    }
                 }
             }
 
@@ -155,16 +183,28 @@ fun EventsScreen(container: AppContainer) {
                     }
                     items(events, key = { "event-${it.id}" }) { event ->
                         Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-                            EventCard(
-                                event = event,
-                                today = state.today,
-                                onToggle = {
-                                    if (event.isCompleted) viewModel.reopen(event)
-                                    else viewModel.complete(event)
-                                },
-                                onCalendar = { addToCalendar(event) },
-                                onClick = { detail = event }
-                            )
+                            if (selecting) {
+                                SelectableEventRow(
+                                    event = event,
+                                    today = state.today,
+                                    selected = event.id in selectedIds,
+                                    onToggle = {
+                                        selectedIds = if (event.id in selectedIds) selectedIds - event.id
+                                        else selectedIds + event.id
+                                    }
+                                )
+                            } else {
+                                EventCard(
+                                    event = event,
+                                    today = state.today,
+                                    onToggle = {
+                                        if (event.isCompleted) viewModel.reopen(event)
+                                        else viewModel.complete(event)
+                                    },
+                                    onCalendar = { addToCalendar(event) },
+                                    onClick = { detail = event }
+                                )
+                            }
                         }
                     }
                 }
@@ -234,6 +274,29 @@ fun EventsScreen(container: AppContainer) {
             onDismiss = { deleting = null }
         )
     }
+
+    if (confirmBulkDelete) {
+        val count = selectedIds.size
+        ConfirmDialog(
+            title = if (count == 1) "Delete 1 event?" else "Delete $count events?",
+            message = "The selected events and their reminders will be permanently removed.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                confirmBulkDelete = false
+                val ids = selectedIds
+                selectedIds = emptySet()
+                selecting = false
+                viewModel.deleteEvents(ids) { removed ->
+                    scope.launch {
+                        snackbarHostState.showSnackbar(
+                            if (removed == 1) "1 event deleted" else "$removed events deleted"
+                        )
+                    }
+                }
+            },
+            onDismiss = { confirmBulkDelete = false }
+        )
+    }
 }
 
 // ── Building blocks ───────────────────────────────────────────────────────────
@@ -263,6 +326,45 @@ private fun DateGroupHeader(date: LocalDate, today: LocalDate, count: Int) {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+@Composable
+private fun SelectableEventRow(
+    event: Event,
+    today: LocalDate,
+    selected: Boolean,
+    onToggle: () -> Unit
+) {
+    val palette = MaterialTheme.orbitPalette
+    OrbitCard(onClick = onToggle) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SelectionIndicator(selected = selected)
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = event.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${event.occurrence.toLocalDate().formatRelative(today)} · " +
+                        event.occurrence.formatTime(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (event.isRecurring) {
+                Tag(text = "Repeats", container = MaterialTheme.colorScheme.surfaceContainerHigh)
+            }
+        }
     }
 }
 

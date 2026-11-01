@@ -78,4 +78,8 @@ class EventsViewModel(private val container: AppContainer) : ViewModel() {
     fun delete(event: Event) = viewModelScope.launch {
         container.eventRepository.delete(event)
     }
+
+    fun deleteEvents(ids: Collection<Long>, onResult: (Int) -> Unit = {}) = viewModelScope.launch {
+        onResult(container.eventRepository.deleteMany(ids))
+    }
 }

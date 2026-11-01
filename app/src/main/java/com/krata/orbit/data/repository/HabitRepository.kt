@@ -104,6 +104,14 @@ class HabitRepository(
         notifier.onDataChanged()
     }
 
+    /** Bulk deletion; completions and milestone rows are removed by the foreign-key cascade. */
+    suspend fun deleteMany(ids: Collection<Long>): Int {
+        if (ids.isEmpty()) return 0
+        val removed = dao.deleteByIds(ids.toList())
+        if (removed > 0) notifier.onDataChanged()
+        return removed
+    }
+
     /**
      * Inserts any milestone the history proves was reached but which has no row yet, and returns a
      * celebration for the highest one achieved on [completedOn] (null when nothing new happened).

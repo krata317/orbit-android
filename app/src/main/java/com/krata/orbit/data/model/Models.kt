@@ -171,7 +171,7 @@ enum class AppTheme { SYSTEM, DARK, LIGHT }
  * The user-selectable accent. Each option ships an explicit colour for light and dark surfaces so
  * contrast is predictable instead of being derived at runtime from a single value.
  */
-enum class AccentColor { BLUE, INDIGO, VIOLET, TEAL, GREEN, AMBER, ROSE, SLATE }
+enum class AccentColor { BLUE, CYAN, TEAL, GREEN, LIME, AMBER, ORANGE, ROSE, MAGENTA, VIOLET, INDIGO, SLATE }
 
 data class ReminderSettings(
     val taskRemindersEnabled: Boolean = false,

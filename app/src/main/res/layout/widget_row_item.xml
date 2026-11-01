@@ -17,7 +17,8 @@
         android:layout_width="22dp"
         android:layout_height="22dp"
         android:contentDescription="@string/widget_toggle_item"
-        android:src="@drawable/ic_widget_unchecked" />
+        android:src="@drawable/ic_widget_unchecked"
+        android:tint="#FF5B8CFF" />
 
     <TextView
         android:id="@+id/row_title"

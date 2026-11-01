@@ -61,6 +61,14 @@ class TaskRepository(
         notifier.onDataChanged()
     }
 
+    /** Bulk deletion used by the selection mode. Returns how many rows were removed. */
+    suspend fun deleteMany(ids: Collection<Long>): Int {
+        if (ids.isEmpty()) return 0
+        val removed = dao.deleteByIds(ids.toList())
+        if (removed > 0) notifier.onDataChanged()
+        return removed
+    }
+
     suspend fun deleteCompleted(): Int {
         val removed = dao.deleteCompleted()
         if (removed > 0) notifier.onDataChanged()

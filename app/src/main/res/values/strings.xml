@@ -4,11 +4,6 @@
     <string name="app_tagline">YOUR LIFE, IN ORBIT</string>
 
     <!-- Home screen widgets -->
-    <string name="widget_task">Task</string>
-    <string name="widget_habit">Habit</string>
-    <string name="widget_event">Event</string>
-    <string name="widget_expense">Expense</string>
-
     <string name="widget_quick_add_title">Quick add</string>
     <string name="widget_quick_add_description">Add a task, habit, event or expense without opening Orbit.</string>
 

@@ -80,24 +80,32 @@ val LocalOrbitPalette = staticCompositionLocalOf { DarkPalette }
 val AccentColor.lightTone: Color
     get() = when (this) {
         AccentColor.BLUE -> Color(0xFF1F5FE0)
-        AccentColor.INDIGO -> Color(0xFF4B4BC8)
-        AccentColor.VIOLET -> Color(0xFF7C3AED)
+        AccentColor.CYAN -> Color(0xFF0E7490)
         AccentColor.TEAL -> Color(0xFF0E8A8A)
         AccentColor.GREEN -> Color(0xFF1E8E4E)
+        AccentColor.LIME -> Color(0xFF4D7C0F)
         AccentColor.AMBER -> Color(0xFFA86200)
+        AccentColor.ORANGE -> Color(0xFFC2410C)
         AccentColor.ROSE -> Color(0xFFC2255C)
+        AccentColor.MAGENTA -> Color(0xFFA21CAF)
+        AccentColor.VIOLET -> Color(0xFF7C3AED)
+        AccentColor.INDIGO -> Color(0xFF4B4BC8)
         AccentColor.SLATE -> Color(0xFF4A5568)
     }
 
 val AccentColor.darkTone: Color
     get() = when (this) {
         AccentColor.BLUE -> Color(0xFF5B8CFF)
-        AccentColor.INDIGO -> Color(0xFF8B8BFF)
-        AccentColor.VIOLET -> Color(0xFFB18CFF)
+        AccentColor.CYAN -> Color(0xFF67E8F9)
         AccentColor.TEAL -> Color(0xFF4FD1C5)
         AccentColor.GREEN -> Color(0xFF5BD98B)
+        AccentColor.LIME -> Color(0xFFBEF264)
         AccentColor.AMBER -> Color(0xFFFFC24B)
+        AccentColor.ORANGE -> Color(0xFFFDBA74)
         AccentColor.ROSE -> Color(0xFFFF8FB1)
+        AccentColor.MAGENTA -> Color(0xFFF0ABFC)
+        AccentColor.VIOLET -> Color(0xFFB18CFF)
+        AccentColor.INDIGO -> Color(0xFF8B8BFF)
         AccentColor.SLATE -> Color(0xFFA8B3C4)
     }
 

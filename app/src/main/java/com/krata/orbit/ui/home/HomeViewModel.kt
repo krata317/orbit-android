@@ -125,6 +125,15 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         container.taskRepository.toggle(task)
     }
 
+    fun deleteTask(task: Task) = viewModelScope.launch {
+        container.taskRepository.delete(task)
+    }
+
+    /** Bulk deletion from selection mode; returns how many rows were removed. */
+    fun deleteTasks(ids: Collection<Long>, onResult: (Int) -> Unit = {}) = viewModelScope.launch {
+        onResult(container.taskRepository.deleteMany(ids))
+    }
+
     fun addHabit(habit: Habit) = viewModelScope.launch {
         container.habitRepository.add(habit)
     }
