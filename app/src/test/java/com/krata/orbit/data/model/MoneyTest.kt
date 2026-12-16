@@ -73,4 +73,10 @@ class MoneyTest {
         assertTrue(month.isOverBudget)
         assertEquals(1f, month.progress, 0.001f)
     }
+
+    @Test
+    fun `default monthly budget is ten thousand rupees`() {
+        assertEquals(Money(1_000_000), BudgetMonth().amount)
+        assertEquals(10_000.0, DEFAULT_MONTHLY_BUDGET, 0.0)
+    }
 }

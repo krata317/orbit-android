@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.krata.orbit.util.formatDayMonth
+import com.krata.orbit.util.formatDurationChip
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -141,7 +142,7 @@ fun DurationRow(
     ) {
         presets.forEach { preset ->
             com.krata.orbit.ui.components.OptionChip(
-                label = if (preset < 60) "${preset}m" else "${preset / 60}h",
+                label = formatDurationChip(preset),
                 selected = minutes == preset,
                 onClick = { onMinutesChange(preset) },
                 modifier = Modifier.weight(1f)

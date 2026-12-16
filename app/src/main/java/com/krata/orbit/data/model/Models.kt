@@ -98,7 +98,7 @@ data class MilestoneCelebration(
  * Streak thresholds that unlock an achievement. Values are day counts and must stay unique: the
  * achievement table is keyed by (habit, days).
  */
-val HABIT_MILESTONES = listOf(1, 3, 5, 7, 10, 21, 30, 50, 69, 75, 100, 200, 365)
+val HABIT_MILESTONES = listOf(1, 3, 5, 7, 10, 21, 30, 50, 75, 100, 200, 365)
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Budget
@@ -147,7 +147,7 @@ data class BudgetMonth(
             .sortedByDescending { it.second.minor }
 }
 
-const val DEFAULT_MONTHLY_BUDGET = 20_000.0
+const val DEFAULT_MONTHLY_BUDGET = 10_000.0
 
 val DEFAULT_CATEGORIES = listOf(
     BudgetCategory(0, "Food & Drinks", CategoryIcon.FOOD),
@@ -165,13 +165,34 @@ val DEFAULT_CATEGORIES = listOf(
 // Shared
 // ─────────────────────────────────────────────────────────────────────────────
 
-enum class AppTheme { SYSTEM, DARK, LIGHT }
-
 /**
- * The user-selectable accent. Each option ships an explicit colour for light and dark surfaces so
- * contrast is predictable instead of being derived at runtime from a single value.
+ * Orbit's ten colour themes: five light themes built on white and light-gray backgrounds and five
+ * dark themes built on black and dark-gray backgrounds. Each theme pairs its background with one
+ * accent colour; the exact colours live in the theme layer.
  */
-enum class AccentColor { BLUE, CYAN, TEAL, GREEN, LIME, AMBER, ORANGE, ROSE, MAGENTA, VIOLET, INDIGO, SLATE }
+enum class AppTheme(val displayName: String, val isDark: Boolean) {
+    // Light themes
+    SNOW_COBALT("Snow & Cobalt", false),
+    IVORY_TERRACOTTA("Ivory & Terracotta", false),
+    MIST_EUCALYPTUS("Mist & Eucalyptus", false),
+    LINEN_PLUM("Linen & Plum", false),
+    STONE_SAFFRON("Stone & Saffron", false),
+
+    // Dark themes
+    MIDNIGHT_AZURE("Midnight & Azure", true),
+    CHARCOAL_AMBER("Charcoal & Amber", true),
+    GRAPHITE_MINT("Graphite & Mint", true),
+    ONYX_CORAL("Onyx & Coral", true),
+    SLATE_ORCHID("Slate & Orchid", true);
+
+    companion object {
+        /** The theme Orbit opens with, and the one used by the home screen widgets. */
+        val DEFAULT = MIDNIGHT_AZURE
+
+        /** Maps a stored preference to a theme; old or unknown values fall back to [DEFAULT]. */
+        fun fromStored(name: String?): AppTheme = entries.firstOrNull { it.name == name } ?: DEFAULT
+    }
+}
 
 data class ReminderSettings(
     val taskRemindersEnabled: Boolean = false,

@@ -19,6 +19,8 @@ import com.krata.orbit.data.local.entity.HabitEntity
 import com.krata.orbit.data.local.entity.HabitMilestoneEntity
 import com.krata.orbit.data.local.entity.TaskEntity
 import com.krata.orbit.data.model.DEFAULT_CATEGORIES
+import com.krata.orbit.data.model.DEFAULT_MONTHLY_BUDGET
+import com.krata.orbit.data.model.Money
 import java.time.YearMonth
 
 @Database(
@@ -32,7 +34,7 @@ import java.time.YearMonth
         BudgetCategoryEntity::class,
         ExpenseEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class OrbitDatabase : RoomDatabase() {
@@ -56,7 +58,7 @@ abstract class OrbitDatabase : RoomDatabase() {
         private fun build(context: Context): OrbitDatabase =
             Room.databaseBuilder(context, OrbitDatabase::class.java, DATABASE_NAME)
                 .addCallback(seedCallback)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 // Safety net for any schema change that has no explicit migration yet.
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
@@ -83,10 +85,21 @@ abstract class OrbitDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Retires the 69-day milestone. Any row recorded for it on older installs is removed so
+         * stored history matches the current milestone list.
+         */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DELETE FROM habit_milestones WHERE days = 69")
+            }
+        }
+
         private val seedCallback = object : Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 super.onCreate(db)
                 val monthKey = YearMonth.now().toString()
+                val defaultBudgetMinor = Money.ofMajor(DEFAULT_MONTHLY_BUDGET).minor
 
                 db.beginTransaction()
                 try {
@@ -98,7 +111,7 @@ abstract class OrbitDatabase : RoomDatabase() {
                     }
                     db.execSQL(
                         "INSERT INTO budget_months (monthKey, amountMinor) VALUES (?, ?)",
-                        arrayOf(monthKey, 2_000_000L)
+                        arrayOf(monthKey, defaultBudgetMinor)
                     )
                     db.setTransactionSuccessful()
                 } finally {

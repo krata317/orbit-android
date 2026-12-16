@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.krata.orbit.AppContainer
 import com.krata.orbit.OrbitApp
-import com.krata.orbit.data.model.AccentColor
 import com.krata.orbit.data.model.AppTheme
 import com.krata.orbit.data.model.BudgetCategory
 import com.krata.orbit.data.model.Event
@@ -66,8 +65,8 @@ import kotlinx.coroutines.launch
  * Transparent, dialog-styled activity launched by the widgets. It hosts the same form components the
  * in-app sheets use, so widget entries get identical validation and land in the same database.
  *
- * The window is always rendered in Orbit's default dark + blue appearance so it matches the widget
- * that launched it, rather than inheriting whatever theme the app itself is set to.
+ * The window is always rendered in Orbit's default theme so it matches the widgets that launched
+ * it, rather than inheriting whatever theme the app itself is set to.
  */
 class QuickAddActivity : ComponentActivity() {
 
@@ -80,7 +79,7 @@ class QuickAddActivity : ComponentActivity() {
             ?: WidgetContract.KIND_TASK
 
         setContent {
-            OrbitTheme(appTheme = AppTheme.DARK, accent = AccentColor.BLUE) {
+            OrbitTheme(theme = AppTheme.DEFAULT) {
                 QuickAddHost(
                     container = container,
                     kind = kind,

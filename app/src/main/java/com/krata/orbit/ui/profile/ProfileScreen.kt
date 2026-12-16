@@ -1,13 +1,15 @@
 package com.krata.orbit.ui.profile
 
 import android.content.Intent
-import androidx.compose.animation.core.animateDpAsState
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,19 +18,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,23 +52,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.krata.orbit.AppContainer
 import com.krata.orbit.BuildConfig
-import com.krata.orbit.data.model.AccentColor
 import com.krata.orbit.data.model.AppTheme
 import com.krata.orbit.ui.components.ChipRow
 import com.krata.orbit.ui.components.ConfirmDialog
@@ -69,23 +70,25 @@ import com.krata.orbit.ui.components.OptionChip
 import com.krata.orbit.ui.components.OrbitBottomSheet
 import com.krata.orbit.ui.components.OrbitCard
 import com.krata.orbit.ui.components.OrbitIconButton
+import com.krata.orbit.ui.components.OrbitOutlinedButton
 import com.krata.orbit.ui.components.OrbitScaffold
 import com.krata.orbit.ui.components.OrbitTextField
 import com.krata.orbit.ui.components.ScreenHeader
 import com.krata.orbit.ui.components.SectionLabel
+import com.krata.orbit.ui.components.StoredProfileAvatar
 import com.krata.orbit.ui.components.ToggleRow
 import com.krata.orbit.ui.navigation.NavigationBarContentPadding
-import com.krata.orbit.ui.theme.GradientEnd
-import com.krata.orbit.ui.theme.GradientMid
-import com.krata.orbit.ui.theme.GradientStart
-import com.krata.orbit.ui.theme.darkTone
-import com.krata.orbit.ui.theme.label
-import com.krata.orbit.ui.theme.lightTone
-import com.krata.orbit.ui.theme.onColorFor
+import com.krata.orbit.ui.theme.SectionLabelStyle
+import com.krata.orbit.ui.theme.pair
+import com.krata.orbit.util.ProfileImage
+import com.krata.orbit.util.ProfileImageError
+import com.krata.orbit.util.ProfileImageResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
-fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit) {
+fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit, onOpenTerms: () -> Unit) {
     val viewModel: ProfileViewModel = viewModel { ProfileViewModel(container) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -96,6 +99,40 @@ fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit) {
     var showTaskTimePicker by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
     var showClearCompletedConfirm by remember { mutableStateOf(false) }
+    var showPhotoSheet by remember { mutableStateOf(false) }
+
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                when (val result = ProfileImage.readFromUri(context, uri)) {
+                    is ProfileImageResult.Valid -> {
+                        val bitmap = withContext(Dispatchers.Default) {
+                            ProfileImage.decode(result.data.bytes)
+                        }
+                        if (bitmap == null) {
+                            // The picked file could not be decoded, so the old photo stays.
+                            snackbarHostState.showSnackbar(
+                                ProfileImage.errorMessage(ProfileImageError.UNREADABLE)
+                            )
+                        } else {
+                            viewModel.setProfilePicture(result.data) { saved ->
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        if (saved) "Profile photo updated"
+                                        else "Could not save the photo. Try again."
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    is ProfileImageResult.Invalid -> {
+                        // Invalid pick: show why and keep the existing photo (or the default).
+                        snackbarHostState.showSnackbar(ProfileImage.errorMessage(result.error))
+                    }
+                }
+            }
+        }
+    }
 
     OrbitScaffold(snackbarHostState = snackbarHostState) { _ ->
         LazyColumn(
@@ -112,29 +149,23 @@ fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit) {
                             modifier = Modifier.padding(18.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
+                            StoredProfileAvatar(
+                                pictureName = state.profilePicture,
+                                size = 64.dp,
                                 modifier = Modifier
-                                    .size(56.dp)
                                     .clip(CircleShape)
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(GradientStart, GradientMid, GradientEnd)
-                                        )
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = state.username.firstOrNull()?.uppercase() ?: "O",
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = Color.White
-                                )
-                            }
+                                    .clickable(role = Role.Button) { showPhotoSheet = true }
+                            )
                             Spacer(Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = state.username.ifBlank { "Add your name" },
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
+                                )
+                                PhotoActionLink(
+                                    text = if (state.profilePicture != null) "Change photo" else "Add photo",
+                                    onClick = { showPhotoSheet = true }
                                 )
                             }
                             OrbitIconButton(
@@ -155,33 +186,6 @@ fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Outlined.DarkMode,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Text(
-                                text = "Display mode",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AppTheme.entries.forEach { theme ->
-                                OptionChip(
-                                    label = theme.name.lowercase().replaceFirstChar { it.uppercase() },
-                                    selected = state.theme == theme,
-                                    onClick = { viewModel.setTheme(theme) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-
-                        Spacer(Modifier.height(20.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
                                 imageVector = Icons.Outlined.Palette,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -189,16 +193,21 @@ fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit) {
                             )
                             Spacer(Modifier.width(12.dp))
                             Text(
-                                text = "Accent colour",
+                                text = "Theme",
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Spacer(Modifier.height(12.dp))
-                        AccentPicker(
-                            selected = state.accent,
-                            isDark = state.theme != AppTheme.LIGHT,
-                            onSelect = viewModel::setAccent
+                        ThemeDropdown(
+                            selected = state.theme,
+                            onSelect = viewModel::setTheme
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = "Each theme pairs a background shade with a matching accent colour.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -316,6 +325,14 @@ fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit) {
                             color = MaterialTheme.colorScheme.outlineVariant
                         )
                         SettingRow(
+                            label = "Terms of service",
+                            icon = Icons.Outlined.Description,
+                            onClick = onOpenTerms
+                        )
+                        androidx.compose.material3.HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+                        SettingRow(
                             label = "Release notes",
                             value = "Orbit ${BuildConfig.VERSION_NAME}",
                             icon = Icons.Outlined.NewReleases,
@@ -330,7 +347,43 @@ fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit) {
                     }
                 }
             }
+
+            item {
+                Text(
+                    text = "Orbit ${BuildConfig.VERSION_NAME} · Uses HarmonyOS Sans Fonts by " +
+                        "Huawei Device Co., Ltd.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 24.dp)
+                )
+            }
         }
+    }
+
+    if (showPhotoSheet) {
+        ProfilePhotoSheet(
+            pictureName = state.profilePicture,
+            onDismiss = { showPhotoSheet = false },
+            onChoose = {
+                showPhotoSheet = false
+                pickPhoto.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            },
+            onRemove = {
+                showPhotoSheet = false
+                viewModel.removeProfilePicture { removed ->
+                    scope.launch {
+                        snackbarHostState.showSnackbar(
+                            if (removed) "Profile photo removed" else "Could not remove the photo"
+                        )
+                    }
+                }
+            }
+        )
     }
 
     if (showNameEditor) {
@@ -396,57 +449,140 @@ fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit) {
 }
 
 /**
- * Colour swatches for the accent setting. The selected swatch grows and shows a check, which keeps
- * the choice obvious without relying on colour alone.
+ * Dropdown for choosing one of Orbit's ten themes. Themes are grouped into light and dark
+ * sections, and each entry shows a small swatch of its background/accent pair.
  */
 @Composable
-private fun AccentPicker(
-    selected: AccentColor,
-    isDark: Boolean,
-    onSelect: (AccentColor) -> Unit
-) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        AccentColor.entries.forEach { accent ->
-            val tone = if (isDark) accent.darkTone else accent.lightTone
-            val isSelected = accent == selected
-            val diameter by animateDpAsState(
-                targetValue = if (isSelected) 38.dp else 32.dp,
-                label = "accent_swatch"
-            )
+private fun ThemeDropdown(selected: AppTheme, onSelect: (AppTheme) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(12.dp)
 
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.RadioButton) { onSelect(accent) }
-                    .semantics {
-                        contentDescription = accent.label
-                        role = Role.RadioButton
-                        stateDescription = if (isSelected) "Selected" else "Not selected"
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(diameter)
-                        .clip(CircleShape)
-                        .background(tone),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isSelected) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            tint = onColorFor(tone),
-                            modifier = Modifier.size(18.dp)
-                        )
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                .clickable(role = Role.DropdownList) { expanded = true }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ThemeSwatch(theme = selected, size = 28.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = selected.displayName,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = if (selected.isDark) "Dark theme" else "Light theme",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                imageVector = Icons.Outlined.ExpandMore,
+                contentDescription = "Change theme",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.widthIn(min = 250.dp)
+        ) {
+            ThemeSectionHeader("Light")
+            AppTheme.entries.filter { !it.isDark }.forEach { theme ->
+                ThemeMenuItem(
+                    theme = theme,
+                    selected = theme == selected,
+                    onClick = {
+                        onSelect(theme)
+                        expanded = false
                     }
-                }
+                )
+            }
+            androidx.compose.material3.HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+            ThemeSectionHeader("Dark")
+            AppTheme.entries.filter { it.isDark }.forEach { theme ->
+                ThemeMenuItem(
+                    theme = theme,
+                    selected = theme == selected,
+                    onClick = {
+                        onSelect(theme)
+                        expanded = false
+                    }
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun ThemeSectionHeader(title: String) {
+    Text(
+        text = title.uppercase(),
+        style = SectionLabelStyle,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp)
+    )
+}
+
+@Composable
+private fun ThemeMenuItem(theme: AppTheme, selected: Boolean, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ThemeSwatch(theme = theme, size = 26.dp)
+                Text(
+                    text = theme.displayName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        },
+        onClick = onClick,
+        trailingIcon = if (selected) {
+            {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = "Selected",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        } else {
+            null
+        }
+    )
+}
+
+/** Circular preview of a theme: its background shade with the accent colour in the middle. */
+@Composable
+private fun ThemeSwatch(theme: AppTheme, size: Dp, modifier: Modifier = Modifier) {
+    val pair = theme.pair
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(pair.background)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(size * 0.42f)
+                .clip(CircleShape)
+                .background(pair.accent)
+        )
     }
 }
 
@@ -546,4 +682,55 @@ private fun TaskTimePicker(
             androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
+}
+
+/** Small text action under the display name that opens the profile-photo sheet. */
+@Composable
+private fun PhotoActionLink(text: String, onClick: () -> Unit) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 16.dp)
+    )
+}
+
+@Composable
+private fun ProfilePhotoSheet(
+    pictureName: String?,
+    onDismiss: () -> Unit,
+    onChoose: () -> Unit,
+    onRemove: () -> Unit
+) {
+    val hasPhoto = pictureName != null
+    OrbitBottomSheet(
+        title = "Profile photo",
+        subtitle = "JPG, PNG or WebP · up to 2 MB",
+        onDismiss = onDismiss,
+        primaryActionLabel = if (hasPhoto) "Change photo" else "Choose photo",
+        onPrimaryAction = onChoose,
+        secondaryActionLabel = "Cancel",
+        onSecondaryAction = onDismiss
+    ) {
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            StoredProfileAvatar(pictureName = pictureName, size = 104.dp)
+        }
+        if (hasPhoto) {
+            OrbitOutlinedButton(
+                text = "Remove photo",
+                onClick = onRemove,
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Outlined.Delete,
+                destructive = true
+            )
+            Text(
+                text = "Removing your photo brings back the default avatar.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }

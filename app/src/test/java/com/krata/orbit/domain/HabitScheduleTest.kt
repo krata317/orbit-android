@@ -161,9 +161,11 @@ class HabitScheduleTest {
     }
 
     @Test
-    fun `milestone list is ascending, unique and includes 69 days`() {
-        assertTrue(HABIT_MILESTONES.contains(69))
+    fun `milestone list is ascending, unique and omits the retired 69-day milestone`() {
+        assertFalse(HABIT_MILESTONES.contains(69))
         assertEquals(HABIT_MILESTONES.sorted(), HABIT_MILESTONES)
         assertEquals(HABIT_MILESTONES.distinct(), HABIT_MILESTONES)
+        assertEquals(1, HABIT_MILESTONES.first())
+        assertEquals(365, HABIT_MILESTONES.last())
     }
 }

@@ -35,3 +35,17 @@ fun LocalDate.formatRelative(today: LocalDate = LocalDate.now()): String = when 
 
 /** Three-letter weekday label (`Mon`, `Tue`, ...) for compact day pickers and strips. */
 fun DayOfWeek.shortLabel(): String = name.take(1) + name.drop(1).lowercase().take(2)
+
+/** Readable duration label for cards and details: `45m`, `1h`, `1h 30m`. */
+fun formatDurationLabel(minutes: Int): String = when {
+    minutes < 60 -> "${minutes}m"
+    minutes % 60 == 0 -> "${minutes / 60}h"
+    else -> "${minutes / 60}h ${minutes % 60}m"
+}
+
+/**
+ * Compact label for duration chips, where space is tight: `15m`, `30m`, `1h`, `90m`, `2h`.
+ * Minutes that are not a whole number of hours stay in minutes so each preset reads differently.
+ */
+fun formatDurationChip(minutes: Int): String =
+    if (minutes >= 60 && minutes % 60 == 0) "${minutes / 60}h" else "${minutes}m"

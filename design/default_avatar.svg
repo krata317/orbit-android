@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="Default profile avatar">
+  <!-- Orbit's default profile picture: a simple person silhouette on a balanced medium-blue tile. -->
+  <rect width="96" height="96" fill="#4C6EF5"/>
+  <circle cx="48" cy="34" r="15" fill="#F1F5FF"/>
+  <path d="M16 96C16 73 30 62 48 62C66 62 80 73 80 96Z" fill="#F1F5FF"/>
+</svg>

@@ -64,6 +64,7 @@ import com.krata.orbit.ui.navigation.NavigationBarContentPadding
 import com.krata.orbit.ui.sheets.EventSheet
 import com.krata.orbit.ui.theme.orbitPalette
 import com.krata.orbit.util.formatDayMonth
+import com.krata.orbit.util.formatDurationLabel
 import com.krata.orbit.util.formatRelative
 import com.krata.orbit.util.formatTime
 import kotlinx.coroutines.launch
@@ -411,12 +412,7 @@ private fun EventCard(
                         Tag(text = RecurrenceEngine.describe(event))
                     } else {
                         Text(
-                            text = if (event.durationMinutes >= 60) {
-                                "${event.durationMinutes / 60}h" +
-                                    if (event.durationMinutes % 60 > 0) " ${event.durationMinutes % 60}m" else ""
-                            } else {
-                                "${event.durationMinutes}m"
-                            },
+                            text = formatDurationLabel(event.durationMinutes),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -474,7 +470,7 @@ private fun EventDetailSheet(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Tag(text = RecurrenceEngine.describe(event))
-            Tag(text = if (event.durationMinutes >= 60) "${event.durationMinutes / 60}h" else "${event.durationMinutes}m")
+            Tag(text = formatDurationLabel(event.durationMinutes))
         }
         Spacer(Modifier.height(4.dp))
         OrbitOutlinedButton(

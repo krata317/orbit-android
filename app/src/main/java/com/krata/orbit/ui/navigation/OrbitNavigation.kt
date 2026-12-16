@@ -60,7 +60,7 @@ import com.krata.orbit.ui.habits.HabitsScreen
 import com.krata.orbit.ui.home.HomeScreen
 import com.krata.orbit.ui.profile.PrivacyPolicyScreen
 import com.krata.orbit.ui.profile.ProfileScreen
-import com.krata.orbit.data.model.AppTheme
+import com.krata.orbit.ui.profile.TermsOfServiceScreen
 
 /**
  * Height the floating bar occupies above the system navigation bar: 24dp outer padding + 16dp
@@ -73,6 +73,7 @@ val NavigationBarContentPadding = NavigationBarClearance + 22.dp
 
 /** Full-screen destinations that are pushed on top of a tab and hide the navigation bar. */
 const val PRIVACY_ROUTE = "privacy"
+const val TERMS_ROUTE = "terms"
 const val HABIT_MILESTONES_ROUTE = "habit_milestones"
 
 enum class OrbitTab(
@@ -137,11 +138,15 @@ fun OrbitAppNavigation(
             composable(OrbitTab.Profile.route) {
                 ProfileScreen(
                     container = container,
-                    onOpenPrivacy = { navController.navigate(PRIVACY_ROUTE) }
+                    onOpenPrivacy = { navController.navigate(PRIVACY_ROUTE) },
+                    onOpenTerms = { navController.navigate(TERMS_ROUTE) }
                 )
             }
             composable(PRIVACY_ROUTE) {
                 PrivacyPolicyScreen(onBack = { navController.popBackStack() })
+            }
+            composable(TERMS_ROUTE) {
+                TermsOfServiceScreen(onBack = { navController.popBackStack() })
             }
             composable(
                 route = "$HABIT_MILESTONES_ROUTE/{habitId}",

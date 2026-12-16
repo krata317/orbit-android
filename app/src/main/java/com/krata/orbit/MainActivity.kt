@@ -21,13 +21,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.krata.orbit.data.model.AccentColor
 import com.krata.orbit.data.model.AppTheme
 import com.krata.orbit.notifications.OrbitNotifications
 import com.krata.orbit.ui.navigation.OrbitAppNavigation
 import com.krata.orbit.ui.onboarding.OnboardingScreen
 import com.krata.orbit.ui.onboarding.SplashScreen
 import com.krata.orbit.ui.theme.OrbitTheme
+import com.krata.orbit.util.ProfilePictureData
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -45,15 +45,14 @@ class MainActivity : ComponentActivity() {
         val startTab = intent?.getStringExtra(OrbitNotifications.EXTRA_TAB)
 
         setContent {
-            val theme by container.preferences.theme.collectAsStateWithLifecycle(AppTheme.DARK)
-            val accent by container.preferences.accent.collectAsStateWithLifecycle(AccentColor.BLUE)
+            val theme by container.preferences.theme.collectAsStateWithLifecycle(AppTheme.DEFAULT)
             val hasOnboarded by container.preferences.hasOnboarded.collectAsStateWithLifecycle(false)
             val username by container.preferences.username.collectAsStateWithLifecycle("")
 
             var splashFinished by rememberSaveable { mutableStateOf(false) }
             var permissionAsked by rememberSaveable { mutableStateOf(false) }
 
-            OrbitTheme(appTheme = theme, accent = accent) {
+            OrbitTheme(theme = theme) {
                 AppFlow(
                     container = container,
                     splashFinished = splashFinished,
@@ -61,8 +60,10 @@ class MainActivity : ComponentActivity() {
                     username = username,
                     startTab = startTab,
                     onSplashFinished = { splashFinished = true },
-                    onOnboardingFinished = { name ->
-                        container.appScope.launch { container.preferences.completeOnboarding(name) }
+                    onOnboardingFinished = { name, picture ->
+                        container.appScope.launch {
+                            container.preferences.completeOnboarding(name, picture)
+                        }
                     },
                     onEnterMain = {
                         if (!permissionAsked) {
@@ -97,7 +98,7 @@ private fun AppFlow(
     username: String,
     startTab: String?,
     onSplashFinished: () -> Unit,
-    onOnboardingFinished: (String) -> Unit,
+    onOnboardingFinished: (String, ProfilePictureData?) -> Unit,
     onEnterMain: () -> Unit
 ) {
     val stage = when {

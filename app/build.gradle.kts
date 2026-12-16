@@ -13,8 +13,8 @@ android {
         applicationId = "com.krata.orbit"
         minSdk = 29
         targetSdk = 36
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -85,6 +85,9 @@ dependencies {
 
     // DataStore
     implementation(libs.androidx.datastore.preferences)
+
+    // EXIF metadata for profile photos
+    implementation(libs.androidx.exifinterface)
 
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
