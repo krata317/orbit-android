@@ -87,3 +87,45 @@ fun StoredProfileAvatar(
         contentDescription = contentDescription
     )
 }
+
+/**
+ * Profile picture backed by a photo stored in app-private storage, drawn without a fixed shape so
+ * callers can present it square (used by the photo viewer popup).
+ */
+@Composable
+fun StoredProfilePhoto(
+    pictureName: String?,
+    modifier: Modifier = Modifier,
+    contentDescription: String = "Profile picture"
+) {
+    val context = LocalContext.current
+    val initial = remember(pictureName) { pictureName?.let(ProfileImage::cached) }
+    val bitmap by produceState<ImageBitmap?>(initialValue = initial, pictureName) {
+        if (value == null && pictureName != null) {
+            value = withContext(Dispatchers.IO) {
+                ProfileImage.decode(ProfileImage.file(context, pictureName))
+            }
+        }
+    }
+    Box(
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        contentAlignment = Alignment.Center
+    ) {
+        val current = bitmap
+        if (current != null) {
+            Image(
+                bitmap = current,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Image(
+                painter = painterResource(R.drawable.ic_default_avatar),
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}

@@ -74,6 +74,7 @@ import com.krata.orbit.ui.components.OrbitOutlinedButton
 import com.krata.orbit.ui.components.OrbitTextField
 import com.krata.orbit.ui.components.OrbitTextButton
 import com.krata.orbit.ui.components.ProfileAvatar
+import com.krata.orbit.util.PhotoPermission
 import com.krata.orbit.util.ProfileImage
 import com.krata.orbit.util.ProfileImageError
 import com.krata.orbit.util.ProfileImageResult
@@ -193,6 +194,24 @@ fun OnboardingScreen(onComplete: (String, ProfilePictureData?) -> Unit) {
         }
     }
 
+    val requestPhotoPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        if (PhotoPermission.isGranted(context) || grants.values.any { it }) {
+            pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        } else {
+            photoError = "Photo access is needed to choose a profile picture"
+        }
+    }
+
+    val choosePhoto = {
+        if (PhotoPermission.isGranted(context)) {
+            pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        } else {
+            requestPhotoPermission.launch(PhotoPermission.requiredPermissions())
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -223,9 +242,7 @@ fun OnboardingScreen(onComplete: (String, ProfilePictureData?) -> Unit) {
                     photoError = photoError,
                     onChoosePhoto = {
                         photoError = null
-                        pickPhoto.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
+                        choosePhoto()
                     },
                     onRemovePhoto = {
                         pendingPicture = null
@@ -303,22 +320,22 @@ private fun WelcomePage(onNext: () -> Unit) {
                 FeatureRow(
                     icon = Icons.Outlined.TaskAlt,
                     title = "Tasks",
-                    description = "Capture what needs doing and keep unfinished work in view."
+                    description = "A daily list that keeps unfinished work in view."
                 )
                 FeatureRow(
                     icon = Icons.Outlined.CalendarMonth,
                     title = "Events",
-                    description = "One-off or repeating plans, with a one-tap hand-off to your calendar."
+                    description = "One-off or repeating plans, ready for your calendar."
                 )
                 FeatureRow(
                     icon = Icons.Outlined.LocalFireDepartment,
                     title = "Habits",
-                    description = "Daily, weekly or monthly routines with honest streaks and milestones."
+                    description = "Streaks and milestones for the routines you keep."
                 )
                 FeatureRow(
                     icon = Icons.Outlined.AccountBalanceWallet,
                     title = "Budget",
-                    description = "Track monthly spending by category and see what is left."
+                    description = "Monthly spending, without the spreadsheet."
                 )
             }
         }
@@ -362,13 +379,6 @@ private fun ProfileSetupPage(
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = "Add your name and, if you like, a profile photo. You can change both later in Profile.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
 
         Spacer(Modifier.height(24.dp))
         ProfileAvatar(
@@ -391,15 +401,16 @@ private fun ProfileSetupPage(
                 OrbitTextButton(text = "Remove", onClick = onRemovePhoto)
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = photoError ?: "Optional · JPG, PNG or WebP, up to 2 MB",
-            style = MaterialTheme.typography.bodySmall,
-            color = if (photoError != null) MaterialTheme.colorScheme.error
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
+        if (photoError != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = photoError,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
 
         Spacer(Modifier.height(22.dp))
         OrbitTextField(
@@ -407,8 +418,7 @@ private fun ProfileSetupPage(
             onValueChange = onNameChange,
             label = "Your name",
             placeholder = "e.g. Aarav",
-            imeAction = ImeAction.Done,
-            supportingText = if (name.isBlank()) "Required" else null
+            imeAction = ImeAction.Done
         )
 
         Spacer(Modifier.height(26.dp))

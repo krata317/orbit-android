@@ -11,9 +11,6 @@
     <string name="widget_tasks_description">Your open tasks with one-tap completion.</string>
     <string name="widget_tasks_empty">Nothing left for today. Tap + to add a task.</string>
 
-    <string name="widget_habits_title">Habits</string>
-    <string name="widget_habits_description">Tick off today\'s habits and keep your streaks alive.</string>
-
     <string name="widget_toggle_item">Toggle completion</string>
     <string name="widget_add_task">Add task</string>
     <string name="widget_add_habit">Add habit</string>

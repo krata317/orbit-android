@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AddAPhoto
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Description
@@ -31,12 +34,15 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -55,9 +61,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -76,10 +86,12 @@ import com.krata.orbit.ui.components.OrbitTextField
 import com.krata.orbit.ui.components.ScreenHeader
 import com.krata.orbit.ui.components.SectionLabel
 import com.krata.orbit.ui.components.StoredProfileAvatar
+import com.krata.orbit.ui.components.StoredProfilePhoto
 import com.krata.orbit.ui.components.ToggleRow
 import com.krata.orbit.ui.navigation.NavigationBarContentPadding
 import com.krata.orbit.ui.theme.SectionLabelStyle
 import com.krata.orbit.ui.theme.pair
+import com.krata.orbit.util.PhotoPermission
 import com.krata.orbit.util.ProfileImage
 import com.krata.orbit.util.ProfileImageError
 import com.krata.orbit.util.ProfileImageResult
@@ -99,7 +111,8 @@ fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit, onOpenTerm
     var showTaskTimePicker by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
     var showClearCompletedConfirm by remember { mutableStateOf(false) }
-    var showPhotoSheet by remember { mutableStateOf(false) }
+    var showPhotoMenu by remember { mutableStateOf(false) }
+    var viewingPhoto by remember { mutableStateOf(false) }
 
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
@@ -134,6 +147,26 @@ fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit, onOpenTerm
         }
     }
 
+    val requestPhotoPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        if (PhotoPermission.isGranted(context) || grants.values.any { it }) {
+            pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        } else {
+            scope.launch {
+                snackbarHostState.showSnackbar("Photo access is needed to choose a profile picture")
+            }
+        }
+    }
+
+    val choosePhoto = {
+        if (PhotoPermission.isGranted(context)) {
+            pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        } else {
+            requestPhotoPermission.launch(PhotoPermission.requiredPermissions())
+        }
+    }
+
     OrbitScaffold(snackbarHostState = snackbarHostState) { _ ->
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
@@ -146,28 +179,83 @@ fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit, onOpenTerm
                 Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
                     OrbitCard {
                         Row(
-                            modifier = Modifier.padding(18.dp),
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            StoredProfileAvatar(
-                                pictureName = state.profilePicture,
-                                size = 64.dp,
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable(role = Role.Button) { showPhotoSheet = true }
-                            )
-                            Spacer(Modifier.width(16.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = state.username.ifBlank { "Add your name" },
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
+                            Box {
+                                StoredProfileAvatar(
+                                    pictureName = state.profilePicture,
+                                    size = 64.dp,
+                                    contentDescription = "Profile photo options",
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .clickable(role = Role.Button) { showPhotoMenu = true }
                                 )
-                                PhotoActionLink(
-                                    text = if (state.profilePicture != null) "Change photo" else "Add photo",
-                                    onClick = { showPhotoSheet = true }
-                                )
+                                DropdownMenu(
+                                    expanded = showPhotoMenu,
+                                    onDismissRequest = { showPhotoMenu = false },
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    modifier = Modifier.widthIn(min = 230.dp)
+                                ) {
+                                    if (state.profilePicture != null) {
+                                        PhotoMenuItem(
+                                            icon = Icons.Outlined.Visibility,
+                                            label = "View photo",
+                                            onClick = {
+                                                showPhotoMenu = false
+                                                viewingPhoto = true
+                                            }
+                                        )
+                                        PhotoMenuDivider()
+                                        PhotoMenuItem(
+                                            icon = Icons.Outlined.PhotoCamera,
+                                            label = "Change photo",
+                                            onClick = {
+                                                showPhotoMenu = false
+                                                choosePhoto()
+                                            }
+                                        )
+                                        PhotoMenuDivider()
+                                        PhotoMenuItem(
+                                            icon = Icons.Outlined.Delete,
+                                            label = "Remove photo",
+                                            destructive = true,
+                                            onClick = {
+                                                showPhotoMenu = false
+                                                viewModel.removeProfilePicture { removed ->
+                                                    scope.launch {
+                                                        snackbarHostState.showSnackbar(
+                                                            if (removed) "Profile photo removed"
+                                                            else "Could not remove the photo"
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        )
+                                    } else {
+                                        PhotoMenuItem(
+                                            icon = Icons.Outlined.AddAPhoto,
+                                            label = "Add photo",
+                                            onClick = {
+                                                showPhotoMenu = false
+                                                choosePhoto()
+                                            }
+                                        )
+                                    }
+                                }
                             }
+                            Spacer(Modifier.width(16.dp))
+                            Text(
+                                text = state.username.trim().ifBlank { "Add your name" }
+                                    .let { if (state.username.isBlank()) it else it.uppercase() },
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.6.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
                             OrbitIconButton(
                                 icon = Icons.Outlined.Edit,
                                 contentDescription = "Change name",
@@ -202,12 +290,6 @@ fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit, onOpenTerm
                         ThemeDropdown(
                             selected = state.theme,
                             onSelect = viewModel::setTheme
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = "Each theme pairs a background shade with a matching accent colour.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -347,42 +429,13 @@ fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit, onOpenTerm
                     }
                 }
             }
-
-            item {
-                Text(
-                    text = "Orbit ${BuildConfig.VERSION_NAME} · Uses HarmonyOS Sans Fonts by " +
-                        "Huawei Device Co., Ltd.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 24.dp)
-                )
-            }
         }
     }
 
-    if (showPhotoSheet) {
-        ProfilePhotoSheet(
+    if (viewingPhoto && state.profilePicture != null) {
+        ProfilePhotoViewer(
             pictureName = state.profilePicture,
-            onDismiss = { showPhotoSheet = false },
-            onChoose = {
-                showPhotoSheet = false
-                pickPhoto.launch(
-                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                )
-            },
-            onRemove = {
-                showPhotoSheet = false
-                viewModel.removeProfilePicture { removed ->
-                    scope.launch {
-                        snackbarHostState.showSnackbar(
-                            if (removed) "Profile photo removed" else "Could not remove the photo"
-                        )
-                    }
-                }
-            }
+            onDismiss = { viewingPhoto = false }
         )
     }
 
@@ -469,18 +522,12 @@ private fun ThemeDropdown(selected: AppTheme, onSelect: (AppTheme) -> Unit) {
         ) {
             ThemeSwatch(theme = selected, size = 28.dp)
             Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = selected.displayName,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = if (selected.isDark) "Dark theme" else "Light theme",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = selected.displayName,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
             Icon(
                 imageVector = Icons.Outlined.ExpandMore,
                 contentDescription = "Change theme",
@@ -684,52 +731,77 @@ private fun TaskTimePicker(
     )
 }
 
-/** Small text action under the display name that opens the profile-photo sheet. */
+/** One action inside the profile-photo menu. */
 @Composable
-private fun PhotoActionLink(text: String, onClick: () -> Unit) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 16.dp)
+private fun PhotoMenuItem(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    destructive: Boolean = false
+) {
+    val contentColor = if (destructive) MaterialTheme.colorScheme.error
+    else MaterialTheme.colorScheme.onSurface
+    val iconTint = if (destructive) MaterialTheme.colorScheme.error
+    else MaterialTheme.colorScheme.onSurfaceVariant
+
+    DropdownMenuItem(
+        text = {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = contentColor
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(22.dp)
+            )
+        },
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 56.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 4.dp)
     )
 }
 
 @Composable
-private fun ProfilePhotoSheet(
-    pictureName: String?,
-    onDismiss: () -> Unit,
-    onChoose: () -> Unit,
-    onRemove: () -> Unit
-) {
-    val hasPhoto = pictureName != null
-    OrbitBottomSheet(
-        title = "Profile photo",
-        subtitle = "JPG, PNG or WebP · up to 2 MB",
-        onDismiss = onDismiss,
-        primaryActionLabel = if (hasPhoto) "Change photo" else "Choose photo",
-        onPrimaryAction = onChoose,
-        secondaryActionLabel = "Cancel",
-        onSecondaryAction = onDismiss
+private fun PhotoMenuDivider() {
+    HorizontalDivider(
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+        modifier = Modifier.padding(horizontal = 12.dp)
+    )
+}
+
+/** Rectangular popup for the saved profile photo: square image on top, Go back button below. */
+@Composable
+private fun ProfilePhotoViewer(pictureName: String?, onDismiss: () -> Unit) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true)
     ) {
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            StoredProfileAvatar(pictureName = pictureName, size = 104.dp)
-        }
-        if (hasPhoto) {
-            OrbitOutlinedButton(
-                text = "Remove photo",
-                onClick = onRemove,
-                modifier = Modifier.fillMaxWidth(),
-                icon = Icons.Outlined.Delete,
-                destructive = true
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            StoredProfilePhoto(
+                pictureName = pictureName,
+                contentDescription = "Profile photo",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(16.dp))
             )
-            Text(
-                text = "Removing your photo brings back the default avatar.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            Spacer(Modifier.height(14.dp))
+            OrbitOutlinedButton(
+                text = "Go back",
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }

@@ -68,17 +68,17 @@ app, and read the Privacy Policy and Terms of Service.
 
 ## Home screen widgets
 
-Orbit works from your home screen too, not just from inside the app. Three widgets are available:
+Orbit works from your home screen too, not just from inside the app. Two widgets are available:
 
 | Widget | What it gives you |
 | --- | --- |
 | **Quick add** | Four one-tap buttons — task, habit, event, expense — that open a quick-add form without opening the app. |
 | **Today** | Your open tasks with a live count. Tap the circle to complete one without opening Orbit, or tap + to add a task. |
-| **Habits** | Today's habits with their streaks. Tap the circle to check in or undo, or tap + to add a habit. |
 
 Widgets read and write the same data as the app, so a task ticked on the home screen is ticked
 inside the app, and the other way round. You can place as many copies as you like; they all stay in
-sync.
+sync. The widgets and the quick-add form share a liquid-glass look, while the main app keeps its
+chosen theme.
 
 ---
 
@@ -160,9 +160,10 @@ They stay on your list and are marked overdue. Orbit does not delete them.
 Yes. Open Profile and tap the edit icon next to your name.
 
 **Can I add a profile photo?**
-Yes. You can pick one during setup or later in Profile. Photos must be JPG, PNG or WebP and no
-larger than 2 MB, and they are stored only on your device. You can change or remove your photo at
-any time; removing it brings back the default avatar.
+Yes. You can pick one during setup or later in Profile — tap your photo there to view, change or
+remove it. Photos must be JPG, PNG or WebP and no larger than 2 MB, and they are stored only on your
+device. Orbit asks for photo access only when you choose or change a photo; removing your photo
+brings back the default avatar.
 
 **Can I have more than one of the same widget?**
 Yes — place as many as you like; all of them stay in sync.
@@ -182,3 +183,6 @@ Orbit is released under the MIT License. See `LICENSE`.
 Orbit uses **HarmonyOS Sans Fonts** © Huawei Device Co., Ltd., used under the HarmonyOS Sans Fonts
 License Agreement (see `licenses/HARMONYOS_SANS_LICENSE.txt`), and **Belfast Grotesk** for display
 headings.
+
+Orbit's widget liquid-glass effects use **PrismalAGSL** © 2026 Saurav Sajeev (styropyr0),
+MIT licensed — see `licenses/PRISMAL_LICENSE.txt`.

@@ -4,8 +4,8 @@ import androidx.compose.runtime.Composable
 
 /**
  * The privacy policy, written to describe exactly what the code does. Every statement here maps to
- * something in the app: the local Room database, the DataStore preferences file, the three declared
- * permissions, the calendar hand-off and the absence of any network access.
+ * something in the app: the local Room database, the DataStore preferences file, the declared
+ * permissions, profile photo storage, the calendar hand-off and the absence of any network access.
  */
 @Composable
 fun PrivacyPolicyScreen(onBack: () -> Unit) {
@@ -75,6 +75,17 @@ private val privacySections = listOf(
                 "system settings.",
             "To restore reminders after a restart, Orbit also uses the boot-completed permission, and " +
                 "optionally the exact-alarm permission so reminders arrive on time."
+        )
+    ),
+    LegalSection(
+        title = "Photos",
+        body = listOf(
+            "Orbit asks for permission to read images on your device only when you choose a profile " +
+                "photo. If you decline, the default avatar stays and every other feature continues " +
+                "to work.",
+            "The photo you pick is copied into Orbit's private app storage and used only as your " +
+                "profile picture. Orbit does not browse your gallery, and your photo is never " +
+                "uploaded anywhere."
         )
     ),
     LegalSection(

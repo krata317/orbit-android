@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Row used inside the task and habit widgets. RemoteViews are added programmatically. -->
+<!-- Row used inside the Today widget. RemoteViews are added programmatically. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/row_root"
     android:layout_width="match_parent"
@@ -18,7 +18,7 @@
         android:layout_height="22dp"
         android:contentDescription="@string/widget_toggle_item"
         android:src="@drawable/ic_widget_unchecked"
-        android:tint="#FF5B8CFF" />
+        android:tint="#FFFFFFFF" />
 
     <TextView
         android:id="@+id/row_title"
@@ -42,7 +42,7 @@
         android:paddingTop="3dp"
         android:paddingEnd="8dp"
         android:paddingBottom="3dp"
-        android:textColor="#B3FFFFFF"
+        android:textColor="#E6FFFFFF"
         android:textSize="11sp"
         android:visibility="gone" />
 </LinearLayout>

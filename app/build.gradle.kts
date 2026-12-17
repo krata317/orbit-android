@@ -89,6 +89,9 @@ dependencies {
     // EXIF metadata for profile photos
     implementation(libs.androidx.exifinterface)
 
+    // Liquid glass for the widget quick-add dialog (vendored PrismalAGSL module)
+    implementation(project(":prismal"))
+
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
 

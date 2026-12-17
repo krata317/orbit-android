@@ -326,13 +326,12 @@ fun HomeScreen(
             }
 
             // ── Events ────────────────────────────────────────────────────────
-            if (!selecting && state.upcomingEvents.isNotEmpty()) {
-                item { SectionLabel("Coming up") }
-                items(state.upcomingEvents, key = { "event-${it.id}" }) { event ->
+            if (!selecting && state.todayEvents.isNotEmpty()) {
+                item { SectionLabel("Events today") }
+                items(state.todayEvents, key = { "event-${it.id}" }) { event ->
                     Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-                        UpcomingEventRow(
+                        TodayEventRow(
                             event = event,
-                            today = state.today,
                             onAddToCalendar = {
                                 when (CalendarIntegration.addToCalendar(context, event)) {
                                     CalendarIntegration.Result.Opened -> Unit
@@ -700,9 +699,8 @@ private fun HabitRow(state: HabitCardState, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun UpcomingEventRow(
+private fun TodayEventRow(
     event: Event,
-    today: LocalDate,
     onAddToCalendar: () -> Unit
 ) {
     OrbitCard {
@@ -719,7 +717,7 @@ private fun UpcomingEventRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${event.occurrence.toLocalDate().formatRelative(today)} · ${event.occurrence.formatTime()}",
+                    text = event.occurrence.formatTime(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -1,13 +1,15 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <!--
-  Quick-add widget: a single 4x1 strip of four accent discs. Each disc is an independent tap target
+  Quick-add widget: a single 4x1 strip of four glass discs. Each disc is an independent tap target
   that opens the corresponding quick-add dialog. No header, no summary: the strip is the widget.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
+    android:background="@drawable/widget_glass_panel"
+    tools:ignore="Overdraw"
     android:baselineAligned="false"
     android:gravity="center_vertical"
     android:orientation="horizontal"
@@ -28,7 +30,7 @@
             android:layout_height="48dp"
             android:layout_gravity="center"
             android:importantForAccessibility="no"
-            android:src="@drawable/widget_disc" />
+            android:src="@drawable/widget_glass_disc" />
 
         <ImageView
             android:layout_width="26dp"
@@ -36,7 +38,7 @@
             android:layout_gravity="center"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_widget_task"
-            android:tint="#FF0B0B0C" />
+            android:tint="#FFFFFFFF" />
     </FrameLayout>
 
     <FrameLayout
@@ -51,7 +53,7 @@
             android:layout_height="48dp"
             android:layout_gravity="center"
             android:importantForAccessibility="no"
-            android:src="@drawable/widget_disc" />
+            android:src="@drawable/widget_glass_disc" />
 
         <ImageView
             android:layout_width="26dp"
@@ -59,7 +61,7 @@
             android:layout_gravity="center"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_widget_habit"
-            android:tint="#FF0B0B0C" />
+            android:tint="#FFFFFFFF" />
     </FrameLayout>
 
     <FrameLayout
@@ -74,7 +76,7 @@
             android:layout_height="48dp"
             android:layout_gravity="center"
             android:importantForAccessibility="no"
-            android:src="@drawable/widget_disc" />
+            android:src="@drawable/widget_glass_disc" />
 
         <ImageView
             android:layout_width="26dp"
@@ -82,7 +84,7 @@
             android:layout_gravity="center"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_widget_event"
-            android:tint="#FF0B0B0C" />
+            android:tint="#FFFFFFFF" />
     </FrameLayout>
 
     <FrameLayout
@@ -97,7 +99,7 @@
             android:layout_height="48dp"
             android:layout_gravity="center"
             android:importantForAccessibility="no"
-            android:src="@drawable/widget_disc" />
+            android:src="@drawable/widget_glass_disc" />
 
         <ImageView
             android:layout_width="26dp"
@@ -105,6 +107,6 @@
             android:layout_gravity="center"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_widget_wallet"
-            android:tint="#FF0B0B0C" />
+            android:tint="#FFFFFFFF" />
     </FrameLayout>
 </LinearLayout>

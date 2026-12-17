@@ -18,11 +18,8 @@ import kotlinx.coroutines.launch
 object WidgetContract {
 
     const val ACTION_TOGGLE_TASK = "com.krata.orbit.widget.action.TOGGLE_TASK"
-    const val ACTION_TOGGLE_HABIT = "com.krata.orbit.widget.action.TOGGLE_HABIT"
 
     const val EXTRA_TASK_ID = "extra_task_id"
-    const val EXTRA_HABIT_ID = "extra_habit_id"
-    const val EXTRA_EPOCH_DAY = "extra_epoch_day"
 
     const val EXTRA_QUICK_ADD_KIND = "extra_quick_add_kind"
     const val KIND_TASK = "task"

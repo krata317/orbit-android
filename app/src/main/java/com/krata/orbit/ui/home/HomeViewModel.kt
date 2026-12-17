@@ -27,7 +27,7 @@ data class HomeUiState(
     val openTasks: List<Task> = emptyList(),
     val completedToday: List<Task> = emptyList(),
     val habitsToday: List<HabitCardState> = emptyList(),
-    val upcomingEvents: List<Event> = emptyList(),
+    val todayEvents: List<Event> = emptyList(),
     val monthSpent: Money = Money.Zero,
     val monthBudget: Money = Money.Zero,
     val categories: List<com.krata.orbit.data.model.BudgetCategory> = emptyList()
@@ -86,8 +86,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             }
             .sortedWith(compareBy({ it.completedToday }, { it.habit.name.lowercase() }))
 
-        val upcoming = eventList
-            .filter { !it.isCompleted && !it.occurrence.isBefore(today.atStartOfDay()) }
+        val todayEvents = eventList
+            .filter { !it.isCompleted && it.occurrence.toLocalDate() == today }
             .sortedBy { it.occurrence }
             .take(3)
 
@@ -97,7 +97,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             openTasks = open,
             completedToday = completedToday,
             habitsToday = habitsToday,
-            upcomingEvents = upcoming,
+            todayEvents = todayEvents,
             monthSpent = month.spent,
             monthBudget = month.amount,
             categories = categoryList

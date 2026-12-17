@@ -6,6 +6,13 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
+    <!-- Reading the gallery image the user picks as a profile photo. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
     <!--
       Package visibility for the calendar insert flow. Without this, resolveActivity() and
       queryIntentActivities() return nothing on Android 11+ and Orbit would wrongly report that no
@@ -94,18 +101,6 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_tasks_info" />
-        </receiver>
-
-        <receiver
-            android:name=".widgets.HabitsWidgetProvider"
-            android:exported="true"
-            android:label="@string/widget_habits_title">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_habits_info" />
         </receiver>
 
     </application>

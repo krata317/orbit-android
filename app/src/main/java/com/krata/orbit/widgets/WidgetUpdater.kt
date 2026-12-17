@@ -17,6 +17,5 @@ object WidgetUpdater {
     suspend fun renderAll(context: Context) {
         QuickAddWidgetProvider.renderAll(context)
         TasksWidgetProvider.renderAll(context)
-        HabitsWidgetProvider.renderAll(context)
     }
 }
