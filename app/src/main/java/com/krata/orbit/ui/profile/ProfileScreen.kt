@@ -61,7 +61,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -248,11 +247,10 @@ fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit, onOpenTerm
                             Text(
                                 text = state.username.trim().ifBlank { "Add your name" }
                                     .let { if (state.username.isBlank()) it else it.uppercase() },
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.6.sp,
+                                style = MaterialTheme.typography.headlineLarge,
+                                letterSpacing = 0.5.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )

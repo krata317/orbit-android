@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Orbit</string>
-    <string name="app_tagline">YOUR LIFE, IN ORBIT</string>
 
     <!-- Home screen widgets -->
-    <string name="widget_quick_add_title">Quick add</string>
+    <string name="widget_quick_add_title">Quick actions</string>
     <string name="widget_quick_add_description">Add a task, habit, event or expense without opening Orbit.</string>
 
     <string name="widget_tasks_title">Today</string>
@@ -12,6 +11,10 @@
     <string name="widget_tasks_empty">Nothing left for today. Tap + to add a task.</string>
 
     <string name="widget_toggle_item">Toggle completion</string>
+    <string name="widget_quick_task">Task</string>
+    <string name="widget_quick_habit">Habit</string>
+    <string name="widget_quick_event">Event</string>
+    <string name="widget_quick_expense">Expense</string>
     <string name="widget_add_task">Add task</string>
     <string name="widget_add_habit">Add habit</string>
     <string name="widget_add_event">Add event</string>

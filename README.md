@@ -72,13 +72,13 @@ Orbit works from your home screen too, not just from inside the app. Two widgets
 
 | Widget | What it gives you |
 | --- | --- |
-| **Quick add** | Four one-tap buttons — task, habit, event, expense — that open a quick-add form without opening the app. |
-| **Today** | Your open tasks with a live count. Tap the circle to complete one without opening Orbit, or tap + to add a task. |
+| **Quick actions** | Four one-tap buttons — task, habit, event, expense — that open the matching add form without opening the app. Tapping the strip itself opens Home. |
+| **Today** | Your open tasks with a live count. Tap the circle to complete one without opening Orbit, tap + to add a task, or tap anywhere else to open Home. |
 
 Widgets read and write the same data as the app, so a task ticked on the home screen is ticked
 inside the app, and the other way round. You can place as many copies as you like; they all stay in
-sync. The widgets and the quick-add form share a liquid-glass look, while the main app keeps its
-chosen theme.
+sync. Both widgets and their add forms use Orbit's **Graphite & Mint** theme so they feel at home
+next to the app.
 
 ---
 
@@ -183,6 +183,3 @@ Orbit is released under the MIT License. See `LICENSE`.
 Orbit uses **HarmonyOS Sans Fonts** © Huawei Device Co., Ltd., used under the HarmonyOS Sans Fonts
 License Agreement (see `licenses/HARMONYOS_SANS_LICENSE.txt`), and **Belfast Grotesk** for display
 headings.
-
-Orbit's widget liquid-glass effects use **PrismalAGSL** © 2026 Saurav Sajeev (styropyr0),
-MIT licensed — see `licenses/PRISMAL_LICENSE.txt`.

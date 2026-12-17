@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Android vector version of design/default_avatar.svg — the default profile picture shown to
-  everyone who has not chosen a photo. A light silhouette on a medium blue tile keeps clear
-  contrast in both light and dark themes.
+  everyone who has not chosen a photo. A light silhouette on a dark neutral tile, with the head
+  joined directly to a wide semicircle torso.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="96dp"
@@ -10,12 +10,12 @@
     android:viewportWidth="96"
     android:viewportHeight="96">
     <path
-        android:fillColor="#4C6EF5"
+        android:fillColor="#1B1C1F"
         android:pathData="M0,0h96v96h-96z" />
     <path
-        android:fillColor="#F1F5FF"
-        android:pathData="M48,19a15,15 0,1 0,0 30a15,15 0,1 0,0 -30z" />
+        android:fillColor="#F2F3F5"
+        android:pathData="M48,19a16,16 0,1 0,0 32a16,16 0,1 0,0 -32z" />
     <path
-        android:fillColor="#F1F5FF"
-        android:pathData="M16,96C16,73 30,62 48,62C66,62 80,73 80,96Z" />
+        android:fillColor="#F2F3F5"
+        android:pathData="M2,96A46,46 0,0,1 94,96Z" />
 </vector>

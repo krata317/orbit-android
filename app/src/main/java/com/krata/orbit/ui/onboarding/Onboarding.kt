@@ -4,7 +4,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -43,7 +43,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,7 +51,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -60,75 +58,26 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.krata.orbit.R
 import com.krata.orbit.ui.components.OrbitButton
-import com.krata.orbit.ui.components.OrbitCard
 import com.krata.orbit.ui.components.OrbitOutlinedButton
 import com.krata.orbit.ui.components.OrbitTextField
 import com.krata.orbit.ui.components.OrbitTextButton
 import com.krata.orbit.ui.components.ProfileAvatar
+import com.krata.orbit.ui.theme.SectionLabelStyle
 import com.krata.orbit.util.PhotoPermission
 import com.krata.orbit.util.ProfileImage
 import com.krata.orbit.util.ProfileImageError
 import com.krata.orbit.util.ProfileImageResult
 import com.krata.orbit.util.ProfilePictureData
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/**
- * Branded launch screen. It shows the mark and wordmark while the app's stores open, then hands
- * control back so the activity can continue to onboarding or the dashboard.
- *
- * Timing is intentionally short: the fade finishes in ~280 ms and the hold is 320 ms, so the whole
- * splash lasts about 0.6 s. Navigation is driven by [onFinished], not by a fixed wall-clock delay, so
- * shortening it cannot skip initialisation — the next screen composes only after this returns.
- */
-@Composable
-fun SplashScreen(onFinished: () -> Unit) {
-    val alpha = remember { Animatable(0f) }
-
-    LaunchedEffect(Unit) {
-        alpha.animateTo(1f, animationSpec = tween(280))
-        delay(320)
-        onFinished()
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier.alpha(alpha.value),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            OrbitMark(size = 108)
-            Spacer(Modifier.height(20.dp))
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onBackground,
-                letterSpacing = 2.sp
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.app_tagline),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
 
 /** The Orbit mark on its native black tile, used wherever the logo appears in-app. */
 @Composable
@@ -152,9 +101,9 @@ fun OrbitMark(size: Int, modifier: Modifier = Modifier) {
 private enum class OnboardingStep { WELCOME, PROFILE }
 
 /**
- * Two-step first-run flow. Step one introduces Orbit's four areas; step two collects the required
- * display name and an optional profile photo. A chosen photo stays in memory until "Get started"
- * is tapped, so leaving the step never writes half-finished data.
+ * Two-step first-run flow. Step one introduces Orbit's four areas with an airy, editorial layout;
+ * step two collects the required display name and an optional profile photo. A chosen photo stays
+ * in memory until "Get started" is tapped, so leaving the step never writes half-finished data.
  */
 @Composable
 fun OnboardingScreen(onComplete: (String, ProfilePictureData?) -> Unit) {
@@ -266,6 +215,10 @@ fun OnboardingScreen(onComplete: (String, ProfilePictureData?) -> Unit) {
     }
 }
 
+/**
+ * Shared page shell. Content is split into sections that are spread across the full viewport height
+ * (rather than packed into a card), while still scrolling on short screens or with large fonts.
+ */
 @Composable
 private fun OnboardingPage(content: @Composable ColumnScope.() -> Unit) {
     BoxWithConstraints(
@@ -276,17 +229,30 @@ private fun OnboardingPage(content: @Composable ColumnScope.() -> Unit) {
             .navigationBarsPadding()
             .imePadding()
     ) {
-        // The column is at least as tall as the viewport, so its content sits in the vertical centre
-        // on normal screens, while still scrolling on short ones or with a large font size.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .heightIn(min = this.maxHeight)
-                .padding(horizontal = 24.dp, vertical = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+                .padding(horizontal = 26.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
             content = content
+        )
+    }
+}
+
+@Composable
+private fun StepHeader(step: Int, total: Int = 2) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        OrbitMark(size = 44)
+        Text(
+            text = "%02d / %02d".format(step, total),
+            style = SectionLabelStyle,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -294,68 +260,67 @@ private fun OnboardingPage(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun WelcomePage(onNext: () -> Unit) {
     OnboardingPage {
-        OrbitMark(size = 84)
-        Spacer(Modifier.height(20.dp))
-        Text(
-            text = "Welcome to Orbit",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = "One quiet place for the things you keep track of. Everything stays on this device.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(Modifier.height(24.dp))
-
-        OrbitCard {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                FeatureRow(
-                    icon = Icons.Outlined.TaskAlt,
-                    title = "Tasks",
-                    description = "A daily list that keeps unfinished work in view."
-                )
-                FeatureRow(
-                    icon = Icons.Outlined.CalendarMonth,
-                    title = "Events",
-                    description = "One-off or repeating plans, ready for your calendar."
-                )
-                FeatureRow(
-                    icon = Icons.Outlined.LocalFireDepartment,
-                    title = "Habits",
-                    description = "Streaks and milestones for the routines you keep."
-                )
-                FeatureRow(
-                    icon = Icons.Outlined.AccountBalanceWallet,
-                    title = "Budget",
-                    description = "Monthly spending, without the spreadsheet."
-                )
-            }
+        Column {
+            StepHeader(step = 1)
+            Spacer(Modifier.height(38.dp))
+            Text(
+                text = "Your day,\nin one orbit.",
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = "Tasks, events, habits and spending — together in one quiet place that stays on this device.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
-        Spacer(Modifier.height(28.dp))
-        StepDots(current = 0)
-        Spacer(Modifier.height(14.dp))
-        OrbitButton(
-            text = "Next",
-            onClick = onNext,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = "No account, no sign-in, no tracking.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp)
+        ) {
+            FeatureRow(
+                icon = Icons.Outlined.TaskAlt,
+                title = "Tasks",
+                description = "Today's list, with overdue work kept in view."
+            )
+            FeatureRow(
+                icon = Icons.Outlined.CalendarMonth,
+                title = "Events",
+                description = "One-off or repeating plans, ready for your calendar."
+            )
+            FeatureRow(
+                icon = Icons.Outlined.LocalFireDepartment,
+                title = "Habits",
+                description = "Daily check-ins, streaks and milestones that add up."
+            )
+            FeatureRow(
+                icon = Icons.Outlined.AccountBalanceWallet,
+                title = "Budget",
+                description = "Monthly spending by category, without the spreadsheet."
+            )
+        }
+
+        Column {
+            StepDots(current = 0)
+            Spacer(Modifier.height(16.dp))
+            OrbitButton(
+                text = "Next",
+                onClick = onNext,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = "No account, no cloud. Just your device.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }
 
@@ -373,72 +338,88 @@ private fun ProfileSetupPage(
     onGetStarted: () -> Unit
 ) {
     OnboardingPage {
-        Text(
-            text = "Make it yours",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(Modifier.height(24.dp))
-        ProfileAvatar(
-            bitmap = bitmap,
-            size = 104.dp,
-            contentDescription = "Profile photo preview"
-        )
-
-        Spacer(Modifier.height(14.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OrbitOutlinedButton(
-                text = if (hasPicture) "Change photo" else "Choose photo",
-                onClick = onChoosePhoto,
-                icon = Icons.Outlined.PhotoCamera
-            )
-            if (hasPicture) {
-                OrbitTextButton(text = "Remove", onClick = onRemovePhoto)
-            }
-        }
-        if (photoError != null) {
-            Spacer(Modifier.height(8.dp))
+        Column {
+            StepHeader(step = 2)
+            Spacer(Modifier.height(38.dp))
             Text(
-                text = photoError,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
+                text = "Make it\nyours.",
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = "How should Orbit greet you?",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        Spacer(Modifier.height(22.dp))
-        OrbitTextField(
-            value = name,
-            onValueChange = onNameChange,
-            label = "Your name",
-            placeholder = "e.g. Aarav",
-            imeAction = ImeAction.Done
-        )
-
-        Spacer(Modifier.height(26.dp))
-        StepDots(current = 1)
-        Spacer(Modifier.height(14.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 26.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            OrbitOutlinedButton(
-                text = "Back",
-                onClick = onBack,
-                modifier = Modifier.weight(1f)
+            ProfileAvatar(
+                bitmap = bitmap,
+                size = 128.dp,
+                contentDescription = "Profile photo preview"
             )
-            OrbitButton(
-                text = "Get started",
-                onClick = onGetStarted,
-                enabled = getStartedEnabled,
-                modifier = Modifier.weight(1f)
+
+            Spacer(Modifier.height(16.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OrbitOutlinedButton(
+                    text = if (hasPicture) "Change photo" else "Choose photo",
+                    onClick = onChoosePhoto,
+                    icon = Icons.Outlined.PhotoCamera
+                )
+                if (hasPicture) {
+                    OrbitTextButton(text = "Remove", onClick = onRemovePhoto)
+                }
+            }
+            if (photoError != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = photoError,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            Spacer(Modifier.height(30.dp))
+            OrbitTextField(
+                value = name,
+                onValueChange = onNameChange,
+                label = "Your name",
+                placeholder = "e.g. Aarav",
+                imeAction = ImeAction.Done
             )
+        }
+
+        Column {
+            StepDots(current = 1)
+            Spacer(Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OrbitOutlinedButton(
+                    text = "Back",
+                    onClick = onBack,
+                    modifier = Modifier.weight(1f)
+                )
+                OrbitButton(
+                    text = "Get started",
+                    onClick = onGetStarted,
+                    enabled = getStartedEnabled,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
@@ -446,11 +427,13 @@ private fun ProfileSetupPage(
 @Composable
 private fun StepDots(current: Int, total: Int = 2) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.semantics(mergeDescendants = true) {
-            contentDescription = "Step ${current + 1} of $total"
-        }
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Step ${current + 1} of $total"
+            }
     ) {
         repeat(total) { index ->
             val active = index == current
@@ -470,11 +453,14 @@ private fun StepDots(current: Int, total: Int = 2) {
 
 @Composable
 private fun FeatureRow(icon: ImageVector, title: String, description: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .size(48.dp)
+                .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
@@ -482,19 +468,20 @@ private fun FeatureRow(icon: ImageVector, title: String, description: String) {
                 imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(22.dp)
             )
         }
-        Spacer(Modifier.width(14.dp))
-        Column {
+        Spacer(Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = description,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

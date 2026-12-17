@@ -5,12 +5,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.widget.RemoteViews
 import com.krata.orbit.R
+import com.krata.orbit.notifications.OrbitNotifications
 
 /**
- * Quick-add widget: a single 4x1 strip with one tap target per record type. Each button opens the
- * corresponding quick-add dialog; the widget itself holds no other content.
+ * Quick-actions widget: a single 4x1 strip with one tap target per record type. Each disc opens the
+ * matching quick-add dialog, and tapping the strip outside the discs opens Home.
  */
-class QuickAddWidgetProvider : BaseWidgetProvider() {
+class QuickActionsWidgetProvider : BaseWidgetProvider() {
 
     override suspend fun render(context: Context, manager: AppWidgetManager, widgetIds: IntArray) {
         widgetIds.forEach { widgetId ->
@@ -31,6 +32,10 @@ class QuickAddWidgetProvider : BaseWidgetProvider() {
                     R.id.widget_action_expense,
                     context.quickAddIntent(WidgetContract.KIND_EXPENSE)
                 )
+                setOnClickPendingIntent(
+                    R.id.widget_root,
+                    context.openAppIntent(OrbitNotifications.TAB_HOME)
+                )
             }
             manager.updateAppWidget(widgetId, views)
         }
@@ -39,9 +44,9 @@ class QuickAddWidgetProvider : BaseWidgetProvider() {
     companion object {
         suspend fun renderAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, QuickAddWidgetProvider::class.java))
+            val ids = manager.getAppWidgetIds(ComponentName(context, QuickActionsWidgetProvider::class.java))
             if (ids.isEmpty()) return
-            QuickAddWidgetProvider().render(context, manager, ids)
+            QuickActionsWidgetProvider().render(context, manager, ids)
         }
     }
 }

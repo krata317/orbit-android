@@ -36,8 +36,6 @@ data class HomeUiState(
     val doneTasks: Int get() = completedToday.size
     val progress: Float get() = if (totalTasks == 0) 0f else doneTasks.toFloat() / totalTasks
     val overdueTasks: Int get() = openTasks.count { it.isOverdue(today) }
-    val habitsDone: Int get() = habitsToday.count { it.completedToday }
-    val habitsTotal: Int get() = habitsToday.size
     val isAllClear: Boolean get() = totalTasks > 0 && doneTasks == totalTasks
 }
 

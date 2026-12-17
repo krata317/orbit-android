@@ -62,6 +62,8 @@ android {
 dependencies {
     // Core
     implementation(libs.androidx.core.ktx)
+    // Keep the app runtime aligned with the version Espresso's test stack expects.
+    implementation(libs.androidx.concurrent.futures)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -88,9 +90,6 @@ dependencies {
 
     // EXIF metadata for profile photos
     implementation(libs.androidx.exifinterface)
-
-    // Liquid glass for the widget quick-add dialog (vendored PrismalAGSL module)
-    implementation(project(":prismal"))
 
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)

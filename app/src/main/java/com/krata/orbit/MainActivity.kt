@@ -13,21 +13,27 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krata.orbit.data.model.AppTheme
 import com.krata.orbit.notifications.OrbitNotifications
 import com.krata.orbit.ui.navigation.OrbitAppNavigation
 import com.krata.orbit.ui.onboarding.OnboardingScreen
-import com.krata.orbit.ui.onboarding.SplashScreen
 import com.krata.orbit.ui.theme.OrbitTheme
 import com.krata.orbit.util.ProfilePictureData
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -45,33 +51,46 @@ class MainActivity : ComponentActivity() {
         val startTab = intent?.getStringExtra(OrbitNotifications.EXTRA_TAB)
 
         setContent {
-            val theme by container.preferences.theme.collectAsStateWithLifecycle(AppTheme.DEFAULT)
-            val hasOnboarded by container.preferences.hasOnboarded.collectAsStateWithLifecycle(false)
-            val username by container.preferences.username.collectAsStateWithLifecycle("")
+            // Collect as nullable so nothing is shown until DataStore has delivered its first value.
+            // Without this gate a returning user would briefly see onboarding (or the wrong theme).
+            val themeFlow = remember { container.preferences.theme.map<AppTheme, AppTheme?> { it } }
+            val onboardedFlow = remember { container.preferences.hasOnboarded.map<Boolean, Boolean?> { it } }
+            val usernameFlow = remember { container.preferences.username.map<String, String?> { it } }
+            val theme by themeFlow.collectAsStateWithLifecycle(initialValue = null)
+            val hasOnboarded by onboardedFlow.collectAsStateWithLifecycle(initialValue = null)
+            val username by usernameFlow.collectAsStateWithLifecycle(initialValue = null)
 
-            var splashFinished by rememberSaveable { mutableStateOf(false) }
             var permissionAsked by rememberSaveable { mutableStateOf(false) }
 
-            OrbitTheme(theme = theme) {
-                AppFlow(
-                    container = container,
-                    splashFinished = splashFinished,
-                    hasOnboarded = hasOnboarded,
-                    username = username,
-                    startTab = startTab,
-                    onSplashFinished = { splashFinished = true },
-                    onOnboardingFinished = { name, picture ->
-                        container.appScope.launch {
-                            container.preferences.completeOnboarding(name, picture)
+            OrbitTheme(theme = theme ?: AppTheme.DEFAULT) {
+                val loadedTheme = theme
+                val loadedOnboarded = hasOnboarded
+                val loadedUsername = username
+                if (loadedTheme == null || loadedOnboarded == null || loadedUsername == null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background)
+                    )
+                } else {
+                    AppFlow(
+                        container = container,
+                        hasOnboarded = loadedOnboarded,
+                        username = loadedUsername,
+                        startTab = startTab,
+                        onOnboardingFinished = { name, picture ->
+                            container.appScope.launch {
+                                container.preferences.completeOnboarding(name, picture)
+                            }
+                        },
+                        onEnterMain = {
+                            if (!permissionAsked) {
+                                permissionAsked = true
+                                requestNotificationPermissionIfNeeded()
+                            }
                         }
-                    },
-                    onEnterMain = {
-                        if (!permissionAsked) {
-                            permissionAsked = true
-                            requestNotificationPermissionIfNeeded()
-                        }
-                    }
-                )
+                    )
+                }
             }
         }
     }
@@ -88,24 +107,18 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class AppStage { SPLASH, ONBOARDING, MAIN }
+private enum class AppStage { ONBOARDING, MAIN }
 
 @Composable
 private fun AppFlow(
     container: AppContainer,
-    splashFinished: Boolean,
     hasOnboarded: Boolean,
     username: String,
     startTab: String?,
-    onSplashFinished: () -> Unit,
     onOnboardingFinished: (String, ProfilePictureData?) -> Unit,
     onEnterMain: () -> Unit
 ) {
-    val stage = when {
-        !splashFinished -> AppStage.SPLASH
-        !hasOnboarded -> AppStage.ONBOARDING
-        else -> AppStage.MAIN
-    }
+    val stage = if (hasOnboarded) AppStage.MAIN else AppStage.ONBOARDING
 
     LaunchedEffect(stage) {
         if (stage == AppStage.MAIN) onEnterMain()
@@ -117,7 +130,6 @@ private fun AppFlow(
         label = "app_stage"
     ) { current ->
         when (current) {
-            AppStage.SPLASH -> SplashScreen(onFinished = onSplashFinished)
             AppStage.ONBOARDING -> OnboardingScreen(onComplete = onOnboardingFinished)
             AppStage.MAIN -> OrbitAppNavigation(
                 container = container,

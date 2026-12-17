@@ -15,7 +15,7 @@ object WidgetUpdater {
 
     /** Renders all widget families immediately. Called by the container on a debounced schedule. */
     suspend fun renderAll(context: Context) {
-        QuickAddWidgetProvider.renderAll(context)
+        QuickActionsWidgetProvider.renderAll(context)
         TasksWidgetProvider.renderAll(context)
     }
 }

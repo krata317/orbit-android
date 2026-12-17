@@ -515,10 +515,9 @@ private fun TodayCard(state: HomeUiState) {
                 Spacer(Modifier.height(4.dp))
                 val detail = when {
                     state.overdueTasks > 0 -> "${state.overdueTasks} overdue"
-                    state.habitsTotal > 0 -> "${state.habitsDone}/${state.habitsTotal} habits checked in"
                     state.totalTasks == 0 -> "Add a task to start your day"
                     state.isAllClear -> "Everything checked off for today"
-                    else -> "Keep going, you are close"
+                    else -> "${state.totalTasks - state.doneTasks} left to do"
                 }
                 Text(
                     text = detail,

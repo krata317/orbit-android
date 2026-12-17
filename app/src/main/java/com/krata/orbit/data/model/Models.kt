@@ -186,8 +186,11 @@ enum class AppTheme(val displayName: String, val isDark: Boolean) {
     SLATE_ORCHID("Slate & Orchid", true);
 
     companion object {
-        /** The theme Orbit opens with, and the one used by the home screen widgets. */
+        /** The theme Orbit opens with. */
         val DEFAULT = MIDNIGHT_AZURE
+
+        /** The fixed app theme used by the home screen widgets and their add sheets. */
+        val WIDGET_THEME = GRAPHITE_MINT
 
         /** Maps a stored preference to a theme; old or unknown values fall back to [DEFAULT]. */
         fun fromStored(name: String?): AppTheme = entries.firstOrNull { it.name == name } ?: DEFAULT

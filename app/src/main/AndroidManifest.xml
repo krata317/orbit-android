@@ -80,7 +80,7 @@
             android:exported="false" />
 
         <receiver
-            android:name=".widgets.QuickAddWidgetProvider"
+            android:name=".widgets.QuickActionsWidgetProvider"
             android:exported="true"
             android:label="@string/widget_quick_add_title">
             <intent-filter>
