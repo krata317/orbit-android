@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Payments
@@ -94,7 +95,8 @@ private sealed interface HomeSheet {
 fun HomeScreen(
     container: AppContainer,
     username: String,
-    onOpenTab: (OrbitTab) -> Unit
+    onOpenTab: (OrbitTab) -> Unit,
+    onOpenNote: () -> Unit
 ) {
     val viewModel: HomeViewModel = viewModel { HomeViewModel(container) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -137,7 +139,7 @@ fun HomeScreen(
                         onToggleSelectAll = {
                             selectedIds = if (selectedIds.size == allTaskIds.size) emptySet() else allTaskIds
                         },
-                        onDelete = { confirmBulkDelete = true }
+                        onAction = { confirmBulkDelete = true }
                     )
                 } else {
                     ScreenHeader(
@@ -162,7 +164,7 @@ fun HomeScreen(
                             .padding(horizontal = 20.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        QuickAction(Icons.Outlined.TaskAlt, "Task", { sheet = HomeSheet.NewTask }, Modifier.weight(1f))
+                        QuickAction(Icons.Outlined.EditNote, "Note", onOpenNote, Modifier.weight(1f))
                         QuickAction(Icons.Outlined.LocalFireDepartment, "Habit", { sheet = HomeSheet.NewHabit }, Modifier.weight(1f))
                         QuickAction(Icons.Outlined.Event, "Event", { sheet = HomeSheet.NewEvent }, Modifier.weight(1f))
                         QuickAction(Icons.Outlined.Payments, "Expense", { sheet = HomeSheet.NewExpense }, Modifier.weight(1f))

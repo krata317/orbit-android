@@ -67,7 +67,7 @@ class HabitsViewModel(private val container: AppContainer) : ViewModel() {
         HabitsUiState(isLoading = false, today = today, habits = rows)
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
+        started = SharingStarted.Eagerly,
         initialValue = HabitsUiState()
     )
 

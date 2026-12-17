@@ -36,6 +36,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.TaskAlt
@@ -280,12 +281,17 @@ private fun WelcomePage(onNext: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             FeatureRow(
                 icon = Icons.Outlined.TaskAlt,
                 title = "Tasks",
                 description = "Today's list, with overdue work kept in view."
+            )
+            FeatureRow(
+                icon = Icons.Outlined.EditNote,
+                title = "Notes",
+                description = "Rich text notes with a seven-day recycle bin."
             )
             FeatureRow(
                 icon = Icons.Outlined.CalendarMonth,

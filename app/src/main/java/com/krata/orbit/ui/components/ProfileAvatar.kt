@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,10 +74,14 @@ fun StoredProfileAvatar(
     contentDescription: String = "Profile picture"
 ) {
     val context = LocalContext.current
-    val initial = remember(pictureName) { pictureName?.let(ProfileImage::cached) }
-    val bitmap by produceState<ImageBitmap?>(initialValue = initial, pictureName) {
-        if (value == null && pictureName != null) {
-            value = withContext(Dispatchers.IO) {
+    // Key the state on the photo name: when the photo changes (or is removed) the old bitmap must
+    // not linger, otherwise the new image would never be decoded until the screen is recreated.
+    var bitmap by remember(pictureName) {
+        mutableStateOf(pictureName?.let(ProfileImage::cached))
+    }
+    LaunchedEffect(pictureName) {
+        if (pictureName != null && bitmap == null) {
+            bitmap = withContext(Dispatchers.IO) {
                 ProfileImage.decode(ProfileImage.file(context, pictureName))
             }
         }
@@ -99,10 +105,12 @@ fun StoredProfilePhoto(
     contentDescription: String = "Profile picture"
 ) {
     val context = LocalContext.current
-    val initial = remember(pictureName) { pictureName?.let(ProfileImage::cached) }
-    val bitmap by produceState<ImageBitmap?>(initialValue = initial, pictureName) {
-        if (value == null && pictureName != null) {
-            value = withContext(Dispatchers.IO) {
+    var bitmap by remember(pictureName) {
+        mutableStateOf(pictureName?.let(ProfileImage::cached))
+    }
+    LaunchedEffect(pictureName) {
+        if (pictureName != null && bitmap == null) {
+            bitmap = withContext(Dispatchers.IO) {
                 ProfileImage.decode(ProfileImage.file(context, pictureName))
             }
         }

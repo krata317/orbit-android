@@ -117,7 +117,7 @@ fun EventsScreen(container: AppContainer) {
                             val all = state.visible.map { it.id }.toSet()
                             selectedIds = if (selectedIds.size == all.size) emptySet() else all
                         },
-                        onDelete = { confirmBulkDelete = true }
+                        onAction = { confirmBulkDelete = true }
                     )
                 } else {
                     ScreenHeader(

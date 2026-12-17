@@ -4,7 +4,7 @@
 
     <!-- Home screen widgets -->
     <string name="widget_quick_add_title">Quick actions</string>
-    <string name="widget_quick_add_description">Add a task, habit, event or expense without opening Orbit.</string>
+    <string name="widget_quick_add_description">Add a task, note, habit, event or expense without opening Orbit.</string>
 
     <string name="widget_tasks_title">Today</string>
     <string name="widget_tasks_description">Your open tasks with one-tap completion.</string>
@@ -12,10 +12,12 @@
 
     <string name="widget_toggle_item">Toggle completion</string>
     <string name="widget_quick_task">Task</string>
+    <string name="widget_quick_note">Note</string>
     <string name="widget_quick_habit">Habit</string>
     <string name="widget_quick_event">Event</string>
     <string name="widget_quick_expense">Expense</string>
     <string name="widget_add_task">Add task</string>
+    <string name="widget_add_note">Add note</string>
     <string name="widget_add_habit">Add habit</string>
     <string name="widget_add_event">Add event</string>
     <string name="widget_add_expense">Add expense</string>

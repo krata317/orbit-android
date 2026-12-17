@@ -133,3 +133,20 @@ data class ExpenseEntity(
     val dateEpochDay: Long,
     val createdAt: Long = System.currentTimeMillis()
 )
+
+// ── Notes ─────────────────────────────────────────────────────────────────────
+
+@Entity(
+    tableName = "notes",
+    indices = [Index("deletedAt"), Index("updatedAt")]
+)
+data class NoteEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val title: String = "",
+    /** Rich-text body encoded with [com.krata.orbit.util.NoteBodyCodec]. */
+    val body: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
+    /** When non-null the note is in the recycle bin; purged after seven days. */
+    val deletedAt: Long? = null
+)

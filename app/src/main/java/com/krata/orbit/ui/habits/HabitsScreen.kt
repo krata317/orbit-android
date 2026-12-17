@@ -113,7 +113,7 @@ fun HabitsScreen(container: AppContainer, onOpenMilestones: (Long) -> Unit) {
                             val all = state.habits.map { it.habit.id }.toSet()
                             selectedIds = if (selectedIds.size == all.size) emptySet() else all
                         },
-                        onDelete = { confirmBulkDelete = true }
+                        onAction = { confirmBulkDelete = true }
                     )
                 } else {
                     ScreenHeader(

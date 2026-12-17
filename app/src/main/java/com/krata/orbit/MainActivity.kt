@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val startTab = intent?.getStringExtra(OrbitNotifications.EXTRA_TAB)
+        val openNoteEditor = intent?.getBooleanExtra(OrbitNotifications.EXTRA_OPEN_NOTE_EDITOR, false) == true
 
         setContent {
             // Collect as nullable so nothing is shown until DataStore has delivered its first value.
@@ -78,6 +79,7 @@ class MainActivity : ComponentActivity() {
                         hasOnboarded = loadedOnboarded,
                         username = loadedUsername,
                         startTab = startTab,
+                        openNoteEditorOnStart = openNoteEditor,
                         onOnboardingFinished = { name, picture ->
                             container.appScope.launch {
                                 container.preferences.completeOnboarding(name, picture)
@@ -115,6 +117,7 @@ private fun AppFlow(
     hasOnboarded: Boolean,
     username: String,
     startTab: String?,
+    openNoteEditorOnStart: Boolean,
     onOnboardingFinished: (String, ProfilePictureData?) -> Unit,
     onEnterMain: () -> Unit
 ) {
@@ -134,7 +137,8 @@ private fun AppFlow(
             AppStage.MAIN -> OrbitAppNavigation(
                 container = container,
                 username = username,
-                startTab = startTab ?: "home"
+                startTab = startTab ?: "home",
+                openNoteEditorOnStart = openNoteEditorOnStart
             )
         }
     }

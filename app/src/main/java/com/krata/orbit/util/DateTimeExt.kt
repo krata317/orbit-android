@@ -1,9 +1,11 @@
 package com.krata.orbit.util
 
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -49,3 +51,9 @@ fun formatDurationLabel(minutes: Int): String = when {
  */
 fun formatDurationChip(minutes: Int): String =
     if (minutes >= 60 && minutes % 60 == 0) "${minutes / 60}h" else "${minutes}m"
+
+/** Epoch millis rendered as `Today · 9:41 AM`, `Yesterday · 4:05 PM`, or `12 Mar · 9:41 AM`. */
+fun formatTimestampRelative(millis: Long, today: LocalDate = LocalDate.now()): String {
+    val dateTime = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDateTime()
+    return "${dateTime.toLocalDate().formatRelative(today)} · ${dateTime.formatTime()}"
+}

@@ -23,11 +23,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Person
@@ -35,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +61,10 @@ import com.krata.orbit.ui.events.EventsScreen
 import com.krata.orbit.ui.habits.HabitMilestonesScreen
 import com.krata.orbit.ui.habits.HabitsScreen
 import com.krata.orbit.ui.home.HomeScreen
+import com.krata.orbit.ui.notes.NEW_NOTE_ID
+import com.krata.orbit.ui.notes.NoteEditorScreen
+import com.krata.orbit.ui.notes.NotesBinScreen
+import com.krata.orbit.ui.notes.NotesScreen
 import com.krata.orbit.ui.profile.PrivacyPolicyScreen
 import com.krata.orbit.ui.profile.ProfileScreen
 import com.krata.orbit.ui.profile.TermsOfServiceScreen
@@ -75,6 +82,8 @@ val NavigationBarContentPadding = NavigationBarClearance + 22.dp
 const val PRIVACY_ROUTE = "privacy"
 const val TERMS_ROUTE = "terms"
 const val HABIT_MILESTONES_ROUTE = "habit_milestones"
+const val NOTES_BIN_ROUTE = "notes_bin"
+const val NOTE_EDITOR_ROUTE = "note_editor"
 
 enum class OrbitTab(
     val route: String,
@@ -83,6 +92,7 @@ enum class OrbitTab(
     val unselectedIcon: ImageVector
 ) {
     Home("home", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
+    Notes("notes", "Notes", Icons.Rounded.EditNote, Icons.Outlined.EditNote),
     Events("events", "Events", Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
     Habits("habits", "Habits", Icons.Rounded.LocalFireDepartment, Icons.Outlined.LocalFireDepartment),
     Budget("budget", "Budget", Icons.Rounded.AccountBalanceWallet, Icons.Outlined.AccountBalanceWallet),
@@ -98,11 +108,18 @@ enum class OrbitTab(
 fun OrbitAppNavigation(
     container: AppContainer,
     username: String,
-    startTab: String
+    startTab: String,
+    openNoteEditorOnStart: Boolean = false
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+
+    LaunchedEffect(Unit) {
+        if (openNoteEditorOnStart) {
+            navController.navigate("$NOTE_EDITOR_ROUTE/$NEW_NOTE_ID")
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         NavHost(
@@ -118,7 +135,31 @@ fun OrbitAppNavigation(
                 HomeScreen(
                     container = container,
                     username = username,
-                    onOpenTab = { navController.navigateToTab(it) }
+                    onOpenTab = { navController.navigateToTab(it) },
+                    onOpenNote = { navController.navigate("$NOTE_EDITOR_ROUTE/$NEW_NOTE_ID") }
+                )
+            }
+            composable(OrbitTab.Notes.route) {
+                NotesScreen(
+                    container = container,
+                    onOpenNote = { noteId -> navController.navigate("$NOTE_EDITOR_ROUTE/$noteId") },
+                    onOpenBin = { navController.navigate(NOTES_BIN_ROUTE) }
+                )
+            }
+            composable(NOTES_BIN_ROUTE) {
+                NotesBinScreen(
+                    container = container,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(
+                route = "$NOTE_EDITOR_ROUTE/{noteId}",
+                arguments = listOf(navArgument("noteId") { type = NavType.LongType })
+            ) { entry ->
+                NoteEditorScreen(
+                    container = container,
+                    noteId = entry.arguments?.getLong("noteId") ?: NEW_NOTE_ID,
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable(OrbitTab.Events.route) {
@@ -168,7 +209,7 @@ fun OrbitAppNavigation(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = 12.dp, vertical = 12.dp)
             )
         }
     }
@@ -183,7 +224,7 @@ private fun NavHostController.navigateToTab(tab: OrbitTab) {
 }
 
 /**
- * Floating pill navigation. The selected destination expands to show its label, which keeps five
+ * Floating pill navigation. The selected destination expands to show its label, which keeps six
  * destinations readable on narrow screens without resorting to icon-only affordances.
  */
 @Composable
@@ -198,7 +239,7 @@ fun OrbitNavigationBar(
             .clip(RoundedCornerShape(26.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(horizontal = 8.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(1.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         OrbitTab.entries.forEach { tab ->
@@ -222,7 +263,7 @@ fun OrbitNavigationBar(
                         this.selected = selected
                     }
                     .padding(
-                        horizontal = if (selected) 16.dp else 12.dp,
+                        horizontal = if (selected) 14.dp else 10.dp,
                         vertical = 12.dp
                     ),
                 verticalAlignment = Alignment.CenterVertically
@@ -239,11 +280,12 @@ fun OrbitNavigationBar(
                     exit = fadeOut(tween(80))
                 ) {
                     Row {
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             text = tab.label,
                             style = MaterialTheme.typography.labelMedium,
-                            color = contentColor
+                            color = contentColor,
+                            maxLines = 1
                         )
                     }
                 }

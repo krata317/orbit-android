@@ -204,3 +204,19 @@ data class ReminderSettings(
     val eventRemindersEnabled: Boolean = true,
     val eventLeadMinutes: Int = 30
 )
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Notes
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** A text-only note. [body] uses Orbit's rich-text format; [deletedAt] moves it to the recycle bin. */
+data class Note(
+    val id: Long = 0L,
+    val title: String = "",
+    val body: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
+    val deletedAt: Long? = null
+) {
+    val isDeleted: Boolean get() = deletedAt != null
+}

@@ -27,9 +27,10 @@ private val privacySections = listOf(
         title = "What Orbit stores",
         body = listOf(
             "Everything you enter is kept in a database on your device: task titles, notes, due dates " +
-                "and completion times; event titles, notes, dates, times, repeat rules and completion " +
-                "state; habit names, schedules, check-in dates, best streaks and milestone achievements; " +
-                "your monthly budget, spending categories and expense descriptions, amounts and dates.",
+                "and completion times; note titles and formatted text bodies; event titles, notes, " +
+                "dates, times, repeat rules and completion state; habit names, schedules, check-in " +
+                "dates, best streaks and milestone achievements; your monthly budget, spending " +
+                "categories and expense descriptions, amounts and dates.",
             "Orbit also stores a small set of preferences on the device: the display name you choose " +
                 "during setup or in Profile, your selected theme, and your reminder settings. " +
                 "If you choose a profile photo, the image file is saved in Orbit's private app " +
@@ -53,6 +54,17 @@ private val privacySections = listOf(
                 "preferences file that belong to Orbit. Other apps cannot read them.",
             "Orbit has no servers and makes no network requests. There is no cloud sync and no remote " +
                 "backup operated by Orbit."
+        )
+    ),
+    LegalSection(
+        title = "Notes and the recycle bin",
+        body = listOf(
+            "Notes are text-only and stored in the same local database as the rest of your data. " +
+                "Text formatting is saved alongside the text; Orbit does not store images, audio or " +
+                "video in notes.",
+            "When you delete a note it moves to the recycle bin on your device. Deleted notes are " +
+                "kept for 7 days and then permanently deleted automatically. Before then you can " +
+                "restore a note, delete it permanently, or empty the recycle bin yourself."
         )
     ),
     LegalSection(
@@ -113,8 +125,9 @@ private val privacySections = listOf(
         body = listOf(
             "Your data stays on the device until you remove it. You can delete individual items at any " +
                 "time, remove your profile photo in Profile (which permanently deletes its file), " +
-                "clear completed tasks, or use Reset app in Profile to erase everything and return " +
-                "Orbit to its first-run state.",
+                "clear completed tasks, empty the notes recycle bin (deleted notes are also removed " +
+                "automatically after 7 days), or use Reset app in Profile to erase everything and " +
+                "return Orbit to its first-run state.",
             "Uninstalling Orbit removes its database and preferences from the device. Copies held by " +
                 "Android's device backup are managed by your Google account settings, not by Orbit."
         )

@@ -1,12 +1,12 @@
 # Orbit
 
-**Orbit is a personal organiser for the four things you keep track of every day: what to do, what is
-coming up, what to keep doing, and what you spend.**
+**Orbit is a personal organiser for the five things you keep track of every day: what to do, what
+to remember, what is coming up, what to keep doing, and what you spend.**
 
-Most productivity apps ask you to pick a lane — a to-do app here, a habit tracker there, a budgeting
-spreadsheet somewhere else. Orbit brings all four together in one calm, simple app, and keeps them
-working side by side. It runs entirely on your phone: no account, no sign-in, no subscription, no
-cloud.
+Most productivity apps ask you to pick a lane — a to-do app here, a notes app there, a habit tracker
+somewhere else, a budgeting spreadsheet on top. Orbit brings all five together in one calm, simple
+app, and keeps them working side by side. It runs entirely on your phone: no account, no sign-in, no
+subscription, no cloud.
 
 ---
 
@@ -20,6 +20,17 @@ disappearing, and finished work folds into a "Completed today" group so your lis
 
 Tasks are never deleted overnight. If you skip a day, your list is still there when you come back.
 You can also select several tasks at once to delete them in bulk.
+
+### Notes — write it down, keep it tidy
+
+Capture text-only notes with an optional title and a required body. The title sits large and bold at
+the top, and the body offers simple rich formatting: **bold**, *italic*, underline, strikethrough,
+two heading sizes, bulleted lists and numbered lists. Notes never include images, audio, video or
+documents.
+
+Edits save automatically when you leave the editor, and empty notes are discarded. Deleted notes
+move to a **recycle bin**, where they stay for 7 days before being removed automatically — you can
+restore them, delete them permanently, or empty the bin at any time.
 
 ### Events — schedules that repeat properly
 
@@ -54,9 +65,9 @@ Expenses can be edited or deleted, and you can add or remove categories to suit 
 
 ### Home — the one screen that answers "where do I stand?"
 
-The dashboard combines a daily progress ring, today's tasks, today's habit check-ins, the next few
-events, and a month-to-date spending bar. Four quick-action buttons let you add a task, habit, event
-or expense without navigating anywhere first.
+The dashboard combines a daily progress ring (tasks only), today's tasks, today's habit check-ins,
+today's events, and a month-to-date spending bar. Four quick-action buttons let you add a note,
+habit, event or expense without navigating anywhere first.
 
 ### Profile — make Orbit yours
 
@@ -72,7 +83,7 @@ Orbit works from your home screen too, not just from inside the app. Two widgets
 
 | Widget | What it gives you |
 | --- | --- |
-| **Quick actions** | Four one-tap buttons — task, habit, event, expense — that open the matching add form without opening the app. Tapping the strip itself opens Home. |
+| **Quick actions** | Five one-tap buttons — task, note, habit, event, expense. Task, habit, event and expense open the matching add form without opening the app; Note opens a new note in the app. Tapping the strip itself opens Home. |
 | **Today** | Your open tasks with a live count. Tap the circle to complete one without opening Orbit, tap + to add a task, or tap anywhere else to open Home. |
 
 Widgets read and write the same data as the app, so a task ticked on the home screen is ticked
@@ -108,8 +119,9 @@ zone. Orbit works completely without them.
 - Everything is stored in a local database on your device.
 - No accounts, no sign-in, no cloud sync, no analytics, no advertising, no tracking.
 - The app makes **no network requests at all**.
-- You are in control of your data: delete items at any time, clear completed tasks, or use Reset
-  app in Profile to start fresh.
+- You are in control of your data: delete items at any time, clear completed tasks, empty the notes
+  recycle bin (deleted notes are also removed automatically after 7 days), or use Reset app in
+  Profile to start fresh.
 - Uninstalling Orbit removes its data; Android's own backup can carry it to a new phone if you have
   that enabled.
 
@@ -155,6 +167,14 @@ Yes. Reminders are entirely optional; every feature works with notifications tur
 
 **What happens to tasks I do not finish?**
 They stay on your list and are marked overdue. Orbit does not delete them.
+
+**Where do deleted notes go?**
+Into the recycle bin on the Notes tab. They stay there for 7 days and are then permanently deleted
+automatically. You can restore a note, delete it forever, or empty the bin sooner.
+
+**Can I add pictures to a note?**
+No. Notes are strictly text-only; they support rich text formatting but no images, audio, video or
+documents.
 
 **Can I change the name Orbit greets me with?**
 Yes. Open Profile and tap the edit icon next to your name.

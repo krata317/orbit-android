@@ -9,6 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.krata.orbit.data.local.dao.BudgetDao
 import com.krata.orbit.data.local.dao.EventDao
 import com.krata.orbit.data.local.dao.HabitDao
+import com.krata.orbit.data.local.dao.NoteDao
 import com.krata.orbit.data.local.dao.TaskDao
 import com.krata.orbit.data.local.entity.BudgetCategoryEntity
 import com.krata.orbit.data.local.entity.BudgetMonthEntity
@@ -17,6 +18,7 @@ import com.krata.orbit.data.local.entity.ExpenseEntity
 import com.krata.orbit.data.local.entity.HabitCompletionEntity
 import com.krata.orbit.data.local.entity.HabitEntity
 import com.krata.orbit.data.local.entity.HabitMilestoneEntity
+import com.krata.orbit.data.local.entity.NoteEntity
 import com.krata.orbit.data.local.entity.TaskEntity
 import com.krata.orbit.data.model.DEFAULT_CATEGORIES
 import com.krata.orbit.data.model.DEFAULT_MONTHLY_BUDGET
@@ -32,9 +34,10 @@ import java.time.YearMonth
         HabitMilestoneEntity::class,
         BudgetMonthEntity::class,
         BudgetCategoryEntity::class,
-        ExpenseEntity::class
+        ExpenseEntity::class,
+        NoteEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class OrbitDatabase : RoomDatabase() {
@@ -43,6 +46,7 @@ abstract class OrbitDatabase : RoomDatabase() {
     abstract fun eventDao(): EventDao
     abstract fun habitDao(): HabitDao
     abstract fun budgetDao(): BudgetDao
+    abstract fun noteDao(): NoteDao
 
     companion object {
         private const val DATABASE_NAME = "orbit.db"
@@ -58,7 +62,7 @@ abstract class OrbitDatabase : RoomDatabase() {
         private fun build(context: Context): OrbitDatabase =
             Room.databaseBuilder(context, OrbitDatabase::class.java, DATABASE_NAME)
                 .addCallback(seedCallback)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 // Safety net for any schema change that has no explicit migration yet.
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
@@ -92,6 +96,26 @@ abstract class OrbitDatabase : RoomDatabase() {
         private val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DELETE FROM habit_milestones WHERE days = 69")
+            }
+        }
+
+        /** Adds the notes table, including its recycle-bin column. */
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `notes` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `body` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        `deletedAt` INTEGER
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_notes_deletedAt` ON `notes` (`deletedAt`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_notes_updatedAt` ON `notes` (`updatedAt`)")
             }
         }
 

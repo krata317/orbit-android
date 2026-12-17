@@ -5,6 +5,7 @@ import com.krata.orbit.data.local.entity.BudgetMonthEntity
 import com.krata.orbit.data.local.entity.EventEntity
 import com.krata.orbit.data.local.entity.ExpenseEntity
 import com.krata.orbit.data.local.entity.HabitEntity
+import com.krata.orbit.data.local.entity.NoteEntity
 import com.krata.orbit.data.local.entity.TaskEntity
 import com.krata.orbit.data.model.BudgetCategory
 import com.krata.orbit.data.model.CategoryIcon
@@ -13,6 +14,7 @@ import com.krata.orbit.data.model.Expense
 import com.krata.orbit.data.model.Habit
 import com.krata.orbit.data.model.HabitFrequency
 import com.krata.orbit.data.model.Money
+import com.krata.orbit.data.model.Note
 import com.krata.orbit.data.model.Recurrence
 import com.krata.orbit.data.model.Task
 import java.time.Instant
@@ -148,4 +150,24 @@ fun Expense.toEntity() = ExpenseEntity(
     categoryId = categoryId,
     dateEpochDay = date.toEpochDay(),
     createdAt = createdAt
+)
+
+// ── Notes ─────────────────────────────────────────────────────────────────────
+
+fun NoteEntity.toModel() = Note(
+    id = id,
+    title = title,
+    body = body,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    deletedAt = deletedAt
+)
+
+fun Note.toEntity() = NoteEntity(
+    id = id,
+    title = title.trim(),
+    body = body,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    deletedAt = deletedAt
 )

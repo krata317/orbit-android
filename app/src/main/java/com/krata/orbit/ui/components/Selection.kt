@@ -27,6 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -35,8 +37,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /**
- * Header shown while a list is in selection mode. Shared by tasks, habits and events so the
- * interaction is identical everywhere: exit, running count, select-all toggle, delete.
+ * Header shown while a list is in selection mode. Shared by tasks, notes, habits and events so the
+ * interaction is identical everywhere: exit, running count, select-all toggle and one action button
+ * (delete by default; the recycle bin swaps it for restore).
  */
 @Composable
 fun SelectionTopBar(
@@ -45,7 +48,10 @@ fun SelectionTopBar(
     allSelected: Boolean,
     onClose: () -> Unit,
     onToggleSelectAll: () -> Unit,
-    onDelete: () -> Unit
+    onAction: () -> Unit,
+    actionIcon: ImageVector = Icons.Outlined.DeleteOutline,
+    actionDescription: String = "Delete selected",
+    actionTint: Color = MaterialTheme.colorScheme.error
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -80,11 +86,11 @@ fun SelectionTopBar(
 
             Spacer(Modifier.width(4.dp))
 
-            IconButton(onClick = onDelete, enabled = selectedCount > 0) {
+            IconButton(onClick = onAction, enabled = selectedCount > 0) {
                 Icon(
-                    imageVector = Icons.Outlined.DeleteOutline,
-                    contentDescription = "Delete selected",
-                    tint = if (selectedCount > 0) MaterialTheme.colorScheme.error
+                    imageVector = actionIcon,
+                    contentDescription = actionDescription,
+                    tint = if (selectedCount > 0) actionTint
                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                 )
             }

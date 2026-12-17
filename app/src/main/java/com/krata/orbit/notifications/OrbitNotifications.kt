@@ -34,7 +34,9 @@ object OrbitChannels {
 object OrbitNotifications {
 
     const val EXTRA_TAB = "extra_tab"
+    const val EXTRA_OPEN_NOTE_EDITOR = "extra_open_note_editor"
     const val TAB_HOME = "home"
+    const val TAB_NOTES = "notes"
     const val TAB_EVENTS = "events"
     const val TAB_HABITS = "habits"
     const val TAB_BUDGET = "budget"

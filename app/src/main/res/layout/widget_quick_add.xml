@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Quick-actions widget: a 4x1 strip of four themed action tiles. Each tile opens its matching add
-  sheet, and tapping the strip outside the tiles opens Home.
+  Quick-actions widget: a 4x1 strip of five themed action tiles. Each tile opens its matching add
+  action, and tapping the strip outside the tiles opens Home.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -13,14 +13,14 @@
     android:baselineAligned="false"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="6dp">
+    android:padding="4dp">
 
     <LinearLayout
         android:id="@+id/widget_action_task"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_marginStart="3dp"
-        android:layout_marginEnd="3dp"
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp"
         android:layout_weight="1"
         android:background="@drawable/widget_quick_action_bg"
         android:clickable="true"
@@ -30,8 +30,8 @@
         android:orientation="vertical">
 
         <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_widget_task"
             android:tint="#FFF5FCFA" />
@@ -46,13 +46,43 @@
             android:textColor="#FFA7ACAA"
             android:textSize="11sp" />
     </LinearLayout>
+    <LinearLayout
+        android:id="@+id/widget_action_note"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_quick_action_bg"
+        android:clickable="true"
+        android:contentDescription="@string/widget_add_note"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical">
 
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_widget_note"
+            android:tint="#FFF5FCFA" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="@string/widget_quick_note"
+            android:textColor="#FFA7ACAA"
+            android:textSize="11sp" />
+    </LinearLayout>
     <LinearLayout
         android:id="@+id/widget_action_habit"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_marginStart="3dp"
-        android:layout_marginEnd="3dp"
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp"
         android:layout_weight="1"
         android:background="@drawable/widget_quick_action_bg"
         android:clickable="true"
@@ -62,8 +92,8 @@
         android:orientation="vertical">
 
         <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_widget_habit"
             android:tint="#FFF5FCFA" />
@@ -78,13 +108,12 @@
             android:textColor="#FFA7ACAA"
             android:textSize="11sp" />
     </LinearLayout>
-
     <LinearLayout
         android:id="@+id/widget_action_event"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_marginStart="3dp"
-        android:layout_marginEnd="3dp"
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp"
         android:layout_weight="1"
         android:background="@drawable/widget_quick_action_bg"
         android:clickable="true"
@@ -94,8 +123,8 @@
         android:orientation="vertical">
 
         <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_widget_event"
             android:tint="#FFF5FCFA" />
@@ -110,13 +139,12 @@
             android:textColor="#FFA7ACAA"
             android:textSize="11sp" />
     </LinearLayout>
-
     <LinearLayout
         android:id="@+id/widget_action_expense"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_marginStart="3dp"
-        android:layout_marginEnd="3dp"
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp"
         android:layout_weight="1"
         android:background="@drawable/widget_quick_action_bg"
         android:clickable="true"
@@ -126,8 +154,8 @@
         android:orientation="vertical">
 
         <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_widget_wallet"
             android:tint="#FFF5FCFA" />

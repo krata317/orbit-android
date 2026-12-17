@@ -76,6 +76,23 @@ internal fun Context.openAppIntent(tab: String? = null): PendingIntent {
     )
 }
 
+internal fun Context.openNewNoteIntent(): PendingIntent {
+    val intent = Intent(this, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        putExtra(
+            com.krata.orbit.notifications.OrbitNotifications.EXTRA_TAB,
+            com.krata.orbit.notifications.OrbitNotifications.TAB_NOTES
+        )
+        putExtra(com.krata.orbit.notifications.OrbitNotifications.EXTRA_OPEN_NOTE_EDITOR, true)
+    }
+    return PendingIntent.getActivity(
+        this,
+        WidgetContract.requestCode("open_new_note"),
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+}
+
 internal fun Context.quickAddIntent(kind: String): PendingIntent {
     val intent = Intent(this, QuickAddActivity::class.java).apply {
         putExtra(WidgetContract.EXTRA_QUICK_ADD_KIND, kind)

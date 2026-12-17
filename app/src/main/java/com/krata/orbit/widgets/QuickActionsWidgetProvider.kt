@@ -21,6 +21,10 @@ class QuickActionsWidgetProvider : BaseWidgetProvider() {
                     context.quickAddIntent(WidgetContract.KIND_TASK)
                 )
                 setOnClickPendingIntent(
+                    R.id.widget_action_note,
+                    context.openNewNoteIntent()
+                )
+                setOnClickPendingIntent(
                     R.id.widget_action_habit,
                     context.quickAddIntent(WidgetContract.KIND_HABIT)
                 )

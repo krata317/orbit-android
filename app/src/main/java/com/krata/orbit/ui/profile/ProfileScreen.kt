@@ -486,7 +486,7 @@ fun ProfileScreen(container: AppContainer, onOpenPrivacy: () -> Unit, onOpenTerm
     if (showResetConfirm) {
         ConfirmDialog(
             title = "Reset Orbit?",
-            message = "This permanently deletes every task, habit, event and expense on this device. It cannot be undone.",
+            message = "This permanently deletes every task, note, habit, event and expense on this device. It cannot be undone.",
             confirmLabel = "Reset everything",
             onConfirm = {
                 showResetConfirm = false

@@ -13,6 +13,7 @@ import com.krata.orbit.data.local.entity.ExpenseEntity
 import com.krata.orbit.data.local.entity.HabitCompletionEntity
 import com.krata.orbit.data.local.entity.HabitEntity
 import com.krata.orbit.data.local.entity.HabitMilestoneEntity
+import com.krata.orbit.data.local.entity.NoteEntity
 import com.krata.orbit.data.local.entity.TaskEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -186,4 +187,47 @@ interface BudgetDao {
 
     @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM expenses WHERE dateEpochDay BETWEEN :fromEpochDay AND :toEpochDay")
     suspend fun sumBetween(fromEpochDay: Long, toEpochDay: Long): Long
+}
+
+// ── Notes ─────────────────────────────────────────────────────────────────────
+
+@Dao
+interface NoteDao {
+
+    @Query("SELECT * FROM notes WHERE deletedAt IS NULL ORDER BY updatedAt DESC, id DESC")
+    fun observeActive(): Flow<List<NoteEntity>>
+
+    @Query("SELECT * FROM notes WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC, id DESC")
+    fun observeTrash(): Flow<List<NoteEntity>>
+
+    @Query("SELECT * FROM notes WHERE id = :id")
+    suspend fun findById(id: Long): NoteEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(note: NoteEntity): Long
+
+    @Update
+    suspend fun update(note: NoteEntity)
+
+    @Query("UPDATE notes SET deletedAt = :at WHERE id = :id")
+    suspend fun moveToTrash(id: Long, at: Long)
+
+    @Query("UPDATE notes SET deletedAt = NULL WHERE id = :id")
+    suspend fun restore(id: Long)
+
+    @Query("DELETE FROM notes WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("UPDATE notes SET deletedAt = :at WHERE id IN (:ids) AND deletedAt IS NULL")
+    suspend fun moveToTrashMany(ids: List<Long>, at: Long): Int
+
+    @Query("UPDATE notes SET deletedAt = NULL WHERE id IN (:ids) AND deletedAt IS NOT NULL")
+    suspend fun restoreMany(ids: List<Long>): Int
+
+    @Query("DELETE FROM notes WHERE id IN (:ids) AND deletedAt IS NOT NULL")
+    suspend fun deleteByIds(ids: List<Long>): Int
+
+    @Query("DELETE FROM notes WHERE deletedAt IS NOT NULL AND deletedAt <= :cutoff")
+    suspend fun purgeDeletedBefore(cutoff: Long): Int
+
 }

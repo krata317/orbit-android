@@ -25,7 +25,7 @@ private val termsSections = listOf(
     LegalSection(
         title = "Using Orbit",
         body = listOf(
-            "Orbit is a personal organiser for tasks, events, habits and budgeting. You may use it for " +
+            "Orbit is a personal organiser for tasks, notes, events, habits and budgeting. You may use it for " +
                 "personal, lawful purposes. You are responsible for the information you enter and for " +
                 "how you use it.",
             "Budget totals, streaks and reminders are provided for personal organisation only and are " +
@@ -45,6 +45,9 @@ private val termsSections = listOf(
         body = listOf(
             "Everything you enter is stored only on your device, and you are in control of it: you can " +
                 "delete individual items, clear completed tasks, reset the app or uninstall it.",
+            "Deleted notes move to a recycle bin on your device and are permanently removed after 7 " +
+                "days. You can restore them, delete them permanently or empty the recycle bin before " +
+                "then. Orbit cannot recover notes once they are permanently deleted.",
             "Orbit does not keep a copy of your data, so it cannot recover information that is deleted " +
                 "or lost. If Android's backup is enabled on your device, your data may be included in " +
                 "your own Google backup as described in the Privacy Policy. You are responsible for " +

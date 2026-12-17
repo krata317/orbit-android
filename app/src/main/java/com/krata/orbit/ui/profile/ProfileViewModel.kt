@@ -37,7 +37,7 @@ class ProfileViewModel(private val container: AppContainer) : ViewModel() {
         )
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
+        started = SharingStarted.Eagerly,
         initialValue = ProfileUiState()
     )
 

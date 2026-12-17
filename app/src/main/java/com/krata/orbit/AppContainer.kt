@@ -6,6 +6,7 @@ import com.krata.orbit.data.repository.BudgetRepository
 import com.krata.orbit.data.repository.DataChangeNotifier
 import com.krata.orbit.data.repository.EventRepository
 import com.krata.orbit.data.repository.HabitRepository
+import com.krata.orbit.data.repository.NoteRepository
 import com.krata.orbit.data.repository.PreferencesRepository
 import com.krata.orbit.data.repository.TaskRepository
 import com.krata.orbit.notifications.OrbitChannels
@@ -43,6 +44,7 @@ class AppContainer(private val context: Context) {
     val eventRepository = EventRepository(database.eventDao(), notifier)
     val habitRepository = HabitRepository(database.habitDao(), notifier)
     val budgetRepository = BudgetRepository(database.budgetDao(), notifier)
+    val noteRepository = NoteRepository(database.noteDao())
     val preferences = PreferencesRepository(context)
 
     val reminders = ReminderCoordinator(context, eventRepository, preferences, appScope)
@@ -62,6 +64,7 @@ class AppContainer(private val context: Context) {
         appScope.launch {
             budgetRepository.ensureDefaults()
             eventRepository.catchUp()
+            noteRepository.purgeExpired()
             requestWidgetRefresh()
         }
 
